@@ -1,7 +1,7 @@
 {
   "name": "back-app",
-  "$schema": "../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "back-app/src",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "app/back/src",
   "projectType": "application",
   "targets": {
     "build": {
@@ -11,7 +11,7 @@
         "env": {
           "NODE_ENV": "production"
         },
-        "cwd": "back-app"
+        "cwd": "app/back"
       },
       "configurations": {
         "development": {

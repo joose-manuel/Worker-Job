@@ -3,18 +3,18 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "front": "npm --prefix worker-app run start",
+    "front": "npm --prefix app/front run start",
     "back": "nx serve back-app",
-    "typeorm": "node back-app/scripts/typeorm-cli.js -d back-app/src/database/data-source.ts",
+    "typeorm": "node app/back/scripts/typeorm-cli.js -d app/back/src/database/data-source.ts",
     "typeorm:run": "npm run typeorm migration:run",
     "typeorm:revert": "npm run typeorm migration:revert",
     "build:back": "nx build back-app",
-    "build:front": "npm --prefix worker-app run build",
-    "test:back": "node back-app/test/run.js",
-    "typecheck:back": "tsc --noEmit -p back-app/tsconfig.test.json",
+    "build:front": "npm --prefix app/front run build",
+    "test:back": "node app/back/test/run.js",
+    "typecheck:back": "tsc --noEmit -p app/back/tsconfig.test.json",
     "start:back": "node dist/back-app/main.js",
     "deploy:back": "git push origin dev",
-    "deploy:front": "npx vercel --cwd worker-app --prod"
+    "deploy:front": "npx vercel --cwd app/front --prod"
   },
   "devDependencies": {
     "@nestjs/schematics": "^11.0.0",
