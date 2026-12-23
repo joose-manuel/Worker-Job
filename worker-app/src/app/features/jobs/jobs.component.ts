@@ -1,37 +1,36 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ApiService } from '../../core/services/api.service';
-import { AuthService } from '../../core/services/auth.service';
-import { Application, Job, WorkerConfig } from '../../core/models/models';
-
-interface ScanDebug {
-  model: string;
-  prompt: string;
-  rawResponse: string | null;
-  portals?: PortalStatus[];
-}
-
-interface PortalStatus {
-  name: string;
-  ok: boolean;
-  count: number;
-  error?: string;
-}
-
-interface ScanResult {
-  jobs: Job[];
-  debug: ScanDebug;
-}
+import { COPY_FEEDBACK_MS, MATCH_OPTIONS, NO_APPLICATION_BADGE, T, badgeForStatus } from '@core/const';
+import { Application, Job, StatusBadge, WorkerConfig } from '@core/interfaces';
+import { applyLinkOf, daysSince, jobDateLabel, jobDateValue, jobSeenAt, jobSourceKey, jobSourceLabel } from '@core/utils/job.utils';
+import { JobsFilterService, JobsService, ScanService } from './jobs/service';
+import {
+  DATE_AGE_OPTIONS,
+  EMPTY_JOB_FILTERS,
+  JOB_SOURCE_OPTIONS,
+  JOB_STATUS_OPTIONS,
+  MATCH_CLASSES,
+  MATCH_THRESHOLDS,
+  OPEN_COOLDOWN_MS,
+  PAGE_SIZE_OPTIONS,
+  SORT_OPTIONS,
+  ScanText,
+} from './jobs/const';
+import { JobFilters, ScanDebug, ScanEvents } from './jobs/interfaces';
 
 @Component({
   selector: 'app-jobs',
   standalone: true,
   imports: [CommonModule, FormsModule],
-  templateUrl: './jobs.component.html',
-  styleUrl: './jobs.component.css',
+  templateUrl: './jobs/jobs.component.html',
+  styleUrl: './jobs/jobs.component.css',
 })
 export class JobsComponent implements OnInit, OnDestroy {
+  private readonly jobsService = inject(JobsService);
+  private readonly scanService = inject(ScanService);
+  private readonly filter = inject(JobsFilterService);
+
   jobs: Job[] = [];
   applications: Application[] = [];
   scanning = false;
@@ -45,31 +44,43 @@ export class JobsComponent implements OnInit, OnDestroy {
   openCooldownUntil = 0;
   openCountdown = 0;
   openingId: number | null = null;
-  private countdownTimer: ReturnType<typeof setInterval> | null = null;
-  filters = {
-    text: '',
-    status: '',
-    match: 0,
-    source: '',
-    dateAge: 0,
-    hasLink: '',
-    sortBy: 'smart',
-  };
-  pendingFilters = { ...this.filters };
-  page = 1;
-  pageSize = 6;
-  filtersOpen = false;
+  runId: number | null = null;
+  scanStatusLabel = '';
+  queuedPortals: string[] = [];
   lastRunAt: string | null = null;
+  filtersOpen = false;
+  page = 1;
+  pageSize = PAGE_SIZE_OPTIONS[0].value;
+  filters: JobFilters = { ...EMPTY_JOB_FILTERS };
+  pendingFilters: JobFilters = { ...EMPTY_JOB_FILTERS };
+  private countdownTimer: ReturnType<typeof setInterval> | null = null;
 
-  constructor(
-    private readonly api: ApiService,
-    private readonly auth: AuthService,
-  ) {}
+  /** Textos y opciones expuestos a la plantilla. */
+  readonly t = T.jobs;
+  readonly tPrev = T.common.prev;
+  readonly tNext = T.common.next;
+  readonly dbg = T.jobsDebug;
+  readonly f = T.jobsFilters;
+  readonly card = T.jobCard;
+  readonly statusOptions = T.status;
+  readonly dateAgeOptions = DATE_AGE_OPTIONS;
+  readonly matchOptions = MATCH_OPTIONS;
+  readonly sortOptions = SORT_OPTIONS;
+  readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
+  readonly sourceOptions = JOB_SOURCE_OPTIONS;
+  readonly jobStatusOptions = JOB_STATUS_OPTIONS;
+
+  readonly jobDateValue = jobDateValue;
+  readonly jobDateLabel = jobDateLabel;
+  readonly daysSince = daysSince;
+  readonly sourceLabel = jobSourceLabel;
+  readonly jobSourceKey = jobSourceKey;
+  readonly jobSeenAt = jobSeenAt;
 
   ngOnInit() {
     this.load();
     this.refreshLastRun();
-    this.api.get<Application[]>('/applications', this.auth.token).subscribe((data) => (this.applications = data));
+    this.refreshApplications();
   }
 
   ngOnDestroy() {
@@ -77,42 +88,132 @@ export class JobsComponent implements OnInit, OnDestroy {
       clearInterval(this.countdownTimer);
       this.countdownTimer = null;
     }
+    this.scanService.stop();
   }
 
-  togglePreview(job: Job) {
-    this.previewJob = this.previewJob === job ? null : job;
+  // ------------------------------------------------------------------ datos
+
+  load() {
+    this.loadError = null;
+    this.jobsService.loadJobs().subscribe({
+      next: (data) => (this.jobs = data),
+      error: (err) => {
+        this.loadError = err?.error?.message ?? err?.message ?? T.errors.loadJobs;
+      },
+    });
   }
+
+  private refreshApplications() {
+    this.jobsService.loadApplications().subscribe((data) => (this.applications = data));
+  }
+
+  private refreshLastRun() {
+    this.jobsService.loadWorkerConfig().subscribe((data: WorkerConfig) => {
+      this.lastRunAt = data?.lastRunAt ?? null;
+    });
+  }
+
+  remove(id: number) {
+    this.jobsService.removeJob(id).subscribe(() => this.load());
+  }
+
+  // ------------------------------------------------------- postulaciones
+
+  appFor(jobId: number): Application | undefined {
+    return this.applications.find((a) => a.jobId === jobId);
+  }
+
+  isSaved(job: Job): boolean {
+    return !!this.appFor(job.id);
+  }
+
+  toggleSave(job: Job) {
+    const app = this.appFor(job.id);
+    if (app) {
+      this.jobsService.deleteApplication(app.id).subscribe(() => {
+        this.applications = this.applications.filter((a) => a.id !== app.id);
+      });
+    } else {
+      this.jobsService.saveApplication(job.id).subscribe((created) => {
+        this.applications = [created, ...this.applications];
+      });
+    }
+  }
+
+  statusBadge(job: Job): StatusBadge {
+    const app = this.appFor(job.id);
+    if (!app) return NO_APPLICATION_BADGE;
+    return badgeForStatus(app.status);
+  }
+
+  // -------------------------------------------------------------- escaneo
+
+  scan() {
+    this.scanning = true;
+    this.scanError = null;
+    this.debug = null;
+
+    const events: ScanEvents = {
+      onEnqueued: (res) => {
+        this.runId = res.runId;
+        this.queuedPortals = res.portals ?? [];
+      },
+      onStatus: (label) => (this.scanStatusLabel = label),
+      onDone: (run) => {
+        this.scanning = false;
+        this.debug = run.debug ?? null;
+        if (run.jobs?.length) {
+          this.jobs = run.jobs;
+        } else {
+          this.load();
+        }
+        this.refreshLastRun();
+        this.refreshApplications();
+      },
+      onError: (message, debug) => {
+        this.scanning = false;
+        this.scanError = message;
+        this.debug = debug;
+      },
+    };
+
+    this.scanService.start(events);
+  }
+
+  isNew(job: Job): boolean {
+    if (!job.lastSeenAt || !this.lastRunAt) return false;
+    return new Date(job.lastSeenAt).getTime() >= new Date(this.lastRunAt).getTime();
+  }
+
+  // --------------------------------------------------------- abrir oferta
 
   openOffer(job: Job) {
     if (this.openCountdown > 0 || this.openingId !== null) return;
-    const link = job.applyUrl || job.url;
+    const link = applyLinkOf(job);
     if (!link) return;
     this.openingId = job.id;
     this.checkError = null;
-    this.api.get<{ ok: boolean; status: number; url: string | null; error?: string }>(`/jobs/${job.id}/check`, this.auth.token).subscribe({
+    this.jobsService.checkOffer(job.id).subscribe({
       next: (res) => {
         this.openingId = null;
         if (res.ok) {
           window.open(res.url || link, '_blank', 'noopener');
           this.checkError = null;
         } else {
-          this.checkError =
-            res.status === 403
-              ? 'El portal bloqueó la apertura (403): espera 2-5 min entre aperturas o abre en modo incógnito. También puedes copiar el link.'
-              : `No se pudo abrir la oferta (${res.status ?? 'error'}). Puedes copiar el link.`;
+          this.checkError = res.status === 403 ? T.errors.offerBlocked : ScanText.offerFailed(res.status);
         }
         this.startCooldown();
       },
       error: (err) => {
         this.openingId = null;
-        this.checkError = err?.error?.message ?? 'error al verificar la oferta';
+        this.checkError = err?.error?.message ?? T.errors.offerCheck;
         this.startCooldown();
       },
     });
   }
 
   private startCooldown() {
-    this.openCooldownUntil = Date.now() + 10_000;
+    this.openCooldownUntil = Date.now() + OPEN_COOLDOWN_MS;
     this.updateCountdown();
     if (this.countdownTimer) {
       clearInterval(this.countdownTimer);
@@ -131,153 +232,41 @@ export class JobsComponent implements OnInit, OnDestroy {
     return remaining > 0;
   }
 
-  load() {
-    this.loadError = null;
-    this.api.get<Job[]>('/jobs', this.auth.token).subscribe({
-      next: (data) => (this.jobs = data),
-      error: (err) => {
-        this.loadError = err?.error?.message ?? err.message ?? 'error al cargar empleos (¿backend caído?)';
-      },
-    });
+  /** Copia el link de postulación con fallback para navegadores sin clipboard. */
+  async copyApplyLink(job: Job) {
+    const link = applyLinkOf(job);
+    if (!link) return;
+    this.copying = job.id;
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      const el = document.createElement('textarea');
+      el.value = link;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      el.remove();
+    }
+    this.copied[job.id] = true;
+    setTimeout(() => (this.copied[job.id] = false), COPY_FEEDBACK_MS);
+    this.copying = null;
   }
 
-  private refreshLastRun() {
-    this.api.get<WorkerConfig>('/worker-config/me', this.auth.token).subscribe((data) => {
-      this.lastRunAt = data?.lastRunAt ?? null;
-    });
-  }
+  // ------------------------------------------------------------------ vista
 
-  isNew(job: Job): boolean {
-    if (!job.lastSeenAt || !this.lastRunAt) return false;
-    return new Date(job.lastSeenAt).getTime() >= new Date(this.lastRunAt).getTime();
-  }
-
-  scan() {
-    this.scanning = true;
-    this.scanError = null;
-    this.debug = null;
-    this.api.post<ScanResult>('/jobs/scan', {}, this.auth.token).subscribe({
-      next: (res) => {
-        this.scanning = false;
-        this.debug = res.debug ?? null;
-        this.jobs = res.jobs ?? [];
-        this.refreshLastRun();
-        this.api.get<Application[]>('/applications', this.auth.token).subscribe((data) => (this.applications = data));
-      },
-      error: (err) => {
-        this.scanning = false;
-        const body = err.error;
-        this.scanError = body?.message ?? err.message ?? 'error desconocido al escanear';
-        if (body?.debug) {
-          this.debug = body.debug;
-        }
-      },
-    });
-  }
-
-  appFor(jobId: number): Application | undefined {
-    return this.applications.find((a) => a.jobId === jobId);
-  }
-
-  isSaved(job: Job): boolean {
-    return !!this.appFor(job.id);
+  togglePreview(job: Job) {
+    this.previewJob = this.previewJob === job ? null : job;
   }
 
   matchClass(job: Job): string {
     const score = job.matchPercent ?? 0;
-    if (score >= 75) return 'score-high';
-    if (score >= 50) return 'score-mid';
-    return 'score-low';
-  }
-
-  toggleSave(job: Job) {
-    const app = this.appFor(job.id);
-    if (app) {
-      this.api.delete(`/applications/${app.id}`, this.auth.token).subscribe(() => {
-        this.applications = this.applications.filter((a) => a.id !== app.id);
-      });
-    } else {
-      this.api.post<Application>('/applications', { jobId: job.id }, this.auth.token).subscribe((created) => {
-        this.applications = [created, ...this.applications];
-      });
-    }
-  }
-
-  statusBadge(job: Job): { label: string; class: string } {
-    const app = this.appFor(job.id);
-    if (!app) return { label: 'no aplicado', class: 'badge-dim' };
-    const map: Record<string, { label: string; class: string }> = {
-      applied: { label: 'aplicado', class: 'badge-cyan' },
-      interview: { label: 'entrevista', class: 'badge-yellow' },
-      rejected: { label: 'rechazado', class: 'badge-red' },
-      accepted: { label: 'aceptado', class: 'badge-neon' },
-    };
-    return map[app.status] ?? { label: app.status, class: 'badge-dim' };
-  }
-
-  sourceLabel(job: Job): string {
-    const source = this.jobSource(job).toLowerCase();
-    return source === 'other' ? 'Otra web' : source;
-  }
-
-  jobSource(job: Job): string {
-    const url = (job.applyUrl || job.url || '').toLowerCase();
-    if (!url) return 'Sin link';
-    if (url.includes('computrabajo')) return 'Computrabajo';
-    if (url.includes('elempleo')) return 'El Empleo';
-    if (url.includes('trabajo.org')) return 'Trabajo.org';
-    if (url.includes('linkedin.com')) return 'LinkedIn';
-    if (url.includes('indeed')) return 'Indeed';
-    if (url.includes('bumeran')) return 'Bumeran';
-    if (url.includes('occ')) return 'OCC';
-    return 'Other';
-  }
-
-  jobDateValue(job: Job): string {
-    return job.postedAt || job.createdAt;
-  }
-
-  jobDateLabel(job: Job): string {
-    return job.postedAt ? 'publicada el' : 'registrada el';
-  }
-
-  daysSince(date: string): number {
-    return Math.max(0, Math.floor((Date.now() - new Date(date).getTime()) / 86_400_000));
+    if (score >= MATCH_THRESHOLDS.high) return MATCH_CLASSES.high;
+    if (score >= MATCH_THRESHOLDS.mid) return MATCH_CLASSES.mid;
+    return MATCH_CLASSES.low;
   }
 
   get filteredJobs(): Job[] {
-    const q = this.filters.text.trim().toLowerCase();
-    return this.jobs
-      .filter((job) => {
-        const textOk =
-          !q ||
-          [job.title, job.company, job.location, job.applyUrl, job.url].some((v) => v?.toLowerCase().includes(q));
-        const statusOk = !this.filters.status || (this.appFor(job.id)?.status ?? 'found') === this.filters.status;
-        const matchOk = !this.filters.match || (job.matchPercent ?? 0) >= +this.filters.match;
-        const source = this.jobSource(job).toLowerCase();
-        const sourceOk = !this.filters.source || (this.filters.source === 'other' ? source === 'other' : source === this.filters.source);
-        const hasLinkOk = this.filters.hasLink === 'yes' ? !!(job.applyUrl || job.url) : this.filters.hasLink === 'no' ? !(job.applyUrl || job.url) : true;
-        const dateAgeOk = !this.filters.dateAge || this.daysSince(this.jobDateValue(job)) <= +this.filters.dateAge;
-        return textOk && statusOk && matchOk && sourceOk && hasLinkOk && dateAgeOk;
-      })
-      .sort((a, b) => {
-        if (this.filters.sortBy === 'match') {
-          return (b.matchPercent ?? 0) - (a.matchPercent ?? 0);
-        }
-        if (this.filters.sortBy === 'smart') {
-          const dateDiff =
-            new Date(this.jobSeenAt(b)).getTime() - new Date(this.jobSeenAt(a)).getTime();
-          if (dateDiff !== 0) return dateDiff;
-          return (b.matchPercent ?? 0) - (a.matchPercent ?? 0);
-        }
-        const dateA = new Date(this.jobDateValue(a)).getTime();
-        const dateB = new Date(this.jobDateValue(b)).getTime();
-        return this.filters.sortBy === 'oldest' ? dateA - dateB : dateB - dateA;
-      });
-  }
-
-  private jobSeenAt(job: Job): string {
-    return job.lastSeenAt || job.createdAt;
+    return this.filter.apply(this.jobs, this.filters, this.applications);
   }
 
   applyFilters() {
@@ -298,44 +287,14 @@ export class JobsComponent implements OnInit, OnDestroy {
   }
 
   get totalPages() {
-    return Math.max(1, Math.ceil(this.filteredJobs.length / this.pageSize));
+    return this.filter.pageCount(this.filteredJobs.length, this.pageSize);
   }
 
   get pageJobs(): Job[] {
-    const start = (this.page - 1) * this.pageSize;
-    return this.filteredJobs.slice(start, start + this.pageSize);
+    return this.filter.paginate(this.filteredJobs, this.page, this.pageSize);
   }
 
   get pageRange(): string {
-    const total = this.filteredJobs.length;
-    if (total === 0) return '0–0';
-    const from = (this.page - 1) * this.pageSize + 1;
-    const to = Math.min(this.page * this.pageSize, total);
-    return `${from}–${to}`;
-  }
-
-  async copyApplyLink(job: Job) {
-    const link = job.applyUrl || job.url;
-    if (!link) return;
-    this.copying = job.id;
-    try {
-      await navigator.clipboard.writeText(link);
-      this.copied[job.id] = true;
-      setTimeout(() => (this.copied[job.id] = false), 1500);
-    } catch {
-      const el = document.createElement('textarea');
-      el.value = link;
-      document.body.appendChild(el);
-      el.select();
-      document.execCommand('copy');
-      el.remove();
-      this.copied[job.id] = true;
-      setTimeout(() => (this.copied[job.id] = false), 1500);
-    }
-    this.copying = null;
-  }
-
-  remove(id: number) {
-    this.api.delete(`/jobs/${id}`, this.auth.token).subscribe(() => this.load());
+    return this.filter.rangeLabel(this.filteredJobs.length, this.page, this.pageSize);
   }
 }

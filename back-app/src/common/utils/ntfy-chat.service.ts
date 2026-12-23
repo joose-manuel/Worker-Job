@@ -2,16 +2,16 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { WorkerConfig } from '../../modules/worker-configs/entities/worker-config.entity';
-import { JobsService } from '../../modules/jobs/jobs.service';
-import { ApplicationsService } from '../../modules/applications/applications.service';
-import { ProfilesService } from '../../modules/profiles/profiles.service';
-import { AiService } from '../../modules/ai/ai.service';
+import { EmploymentChatService } from './employment-chat.service';
 import { NotificationService } from './notification.service';
 
 /**
  * Bot de chat vía ntfy: escucha los mensajes que el usuario escribe en su topic
  * (WebSocket de ntfy.sh) y responde con Groq usando sus empleos guardados,
  * postulaciones y perfil como contexto.
+ *
+ * Este servicio ya no arma el prompt ni toca los datos: delega todo en
+ * `EmploymentChatService`, que es quien aplica el límite de alcance.
  */
 @Injectable()
 export class NtfyChatService implements OnModuleInit {
@@ -23,10 +23,7 @@ export class NtfyChatService implements OnModuleInit {
     @InjectRepository(WorkerConfig)
     private readonly configsRepository: Repository<WorkerConfig>,
     private readonly notifications: NotificationService,
-    private readonly jobsService: JobsService,
-    private readonly applicationsService: ApplicationsService,
-    private readonly profilesService: ProfilesService,
-    private readonly aiService: AiService,
+    private readonly employmentChat: EmploymentChatService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -80,67 +77,19 @@ export class NtfyChatService implements OnModuleInit {
     connect();
   }
 
+  /**
+   * Un mensaje cualquiera en el topic lo dispara. El topic funciona como
+   * credencial: se llama `worker-ia-{userId}-{HMAC}`, así que sin conocer el
+   * `JWT_SECRET` no se puede adivinar a quién pertenece.
+   */
   private async handleIncoming(userId: number, topic: string, text: string): Promise<void> {
     this.logger.log(`Mensaje recibido de ${topic}: ${text.slice(0, 60)}`);
 
-    const profile = await this.profilesService.get(userId);
-    const jobs = await this.jobsService.findByUser(userId);
-    const applications = await this.applicationsService.findByUser(userId);
+    const result = await this.employmentChat.ask(userId, text);
+    this.logger.log(
+      `Respuesta (${result.outcome}, capa ${result.model}) para ${topic}: ${result.content.slice(0, 80)}`,
+    );
 
-    const system = [
-      'Eres el asistente de Worker IA, un agente de búsqueda de empleo.',
-      'Respondes en español, breve y directo (máx 250 palabras).',
-      'Cuando te pidan vacantes, lista título, empresa, % de match y el link completo.',
-      'NO inventes vacantes, postulaciones ni datos que no estén en el contexto.',
-      'Si no hay información suficiente, dilo con honestidad.',
-    ].join('\n');
-
-    const ctxLines: string[] = [];
-
-    if (profile) {
-      ctxLines.push(
-        'PERFIL DEL CANDIDATO:',
-        `- Rol: ${profile.desiredRole ?? 'no definido'}`,
-        `- Skills: ${profile.skills?.join(', ') ?? 'no definidas'}`,
-        `- Ubicación: ${profile.location ?? 'no definida'}`,
-        `- Modalidad preferida: ${profile.modality ?? 'cualquiera'}`,
-        `- Salario deseado (USD/mes): ${profile.desiredSalary ?? 'no definido'}`,
-      );
-    } else {
-      ctxLines.push('PERFIL DEL CANDIDATO: no definido');
-    }
-
-    ctxLines.push('', `EMPLEOS GUARDADOS (${jobs.length}):`);
-    if (jobs.length === 0) {
-      ctxLines.push('- Ninguno todavía');
-    } else {
-      for (const job of jobs.slice(0, 20)) {
-        ctxLines.push(
-          `- ${job.title} | ${job.company ?? 'empresa'} | ${job.matchPercent ?? '?'}% match | ${job.url ?? 'sin link'}`,
-        );
-      }
-    }
-
-    ctxLines.push('', `POSTULACIONES (${applications.length}):`);
-    if (applications.length === 0) {
-      ctxLines.push('- Ninguna todavía');
-    } else {
-      for (const app of applications.slice(0, 20)) {
-        const job = app.job;
-        const interview = app.interviewAt
-          ? ` | entrevista: ${new Date(app.interviewAt).toLocaleString('es-CO')}`
-          : '';
-        ctxLines.push(
-          `- [${app.status}] ${job?.title ?? 'vacante'} | ${job?.company ?? 'empresa'} | ${job?.url ?? 'sin link'}${interview}`,
-        );
-      }
-    }
-
-    const response = await this.aiService.chat({
-      system,
-      message: `${ctxLines.join('\n')}\n\nMENSAJE DEL USUARIO: ${text}`,
-    });
-
-    await this.notifications.send(userId, response.content.trim());
+    await this.notifications.send(userId, result.content);
   }
 }

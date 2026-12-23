@@ -1,35 +1,22 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ApiService } from '../../core/services/api.service';
-import { AuthService } from '../../core/services/auth.service';
-import { Profile } from '../../core/models/models';
-
-interface ExtractedCv {
-  summary?: string;
-  skills?: string[];
-  experience?: string;
-  education?: string;
-  location?: string;
-  phone?: string;
-  desiredRole?: string;
-}
-
-interface UploadCvResult {
-  profile: Profile;
-  extracted: ExtractedCv;
-}
-
-const REQUIRED: Array<keyof Profile> = ['summary', 'skills', 'desiredRole', 'location', 'desiredSalary', 'modality'];
+import { T } from '@core/const';
+import { Profile } from '@core/interfaces';
+import { ProfileService } from './profile/service';
+import { PROFILE_MODALITY_OPTIONS, REQUIRED_PROFILE_FIELDS, SAVED_FEEDBACK_MS } from './profile/const';
+import { ExtractedCv } from './profile/interfaces';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
   imports: [CommonModule, FormsModule],
-  templateUrl: './profile.component.html',
-  styleUrl: './profile.component.css',
+  templateUrl: './profile/profile.component.html',
+  styleUrl: './profile/profile.component.css',
 })
 export class ProfileComponent implements OnInit {
+  private readonly service = inject(ProfileService);
+
   profile: Profile = {};
   skillsText = '';
   selectedFile: File | null = null;
@@ -37,23 +24,29 @@ export class ProfileComponent implements OnInit {
   uploading = false;
   saved = false;
   uploadError = '';
+  loadError = '';
+  saveError = '';
 
-  constructor(
-    private readonly api: ApiService,
-    private readonly auth: AuthService,
-  ) {}
+  readonly t = T.profile;
+  readonly modalityOptions = PROFILE_MODALITY_OPTIONS;
 
   ngOnInit() {
-    this.api.get<Profile>('/profiles/me', this.auth.token).subscribe((data) => {
-      if (data) {
-        this.profile = data;
-        this.skillsText = (data.skills ?? []).join(', ');
-      }
+    this.service.load().subscribe({
+      next: (data) => {
+        if (data) {
+          this.profile = data;
+          this.skillsText = (data.skills ?? []).join(', ');
+        }
+      },
+      error: (err) => (this.loadError = err?.error?.message ?? T.errors.loadProfile),
     });
   }
 
   syncSkills() {
-    this.profile.skills = this.skillsText.split(',').map((s) => s.trim()).filter(Boolean);
+    this.profile.skills = this.skillsText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
   }
 
   onFileSelected(event: Event) {
@@ -61,8 +54,9 @@ export class ProfileComponent implements OnInit {
     this.uploadError = '';
   }
 
+  /** Campos que la IA necesita para calcular bien el match de las vacantes. */
   missingRequired(): string[] {
-    return REQUIRED.filter((field) => {
+    return REQUIRED_PROFILE_FIELDS.filter((field) => {
       const value = this.profile[field];
       if (Array.isArray(value)) return value.length === 0;
       return value === null || value === undefined || value === '';
@@ -71,10 +65,17 @@ export class ProfileComponent implements OnInit {
 
   save() {
     this.saving = true;
-    this.api.put<Profile>('/profiles/me', this.profile, this.auth.token).subscribe(() => {
-      this.saving = false;
-      this.saved = true;
-      setTimeout(() => (this.saved = false), 2000);
+    this.saveError = '';
+    this.service.save(this.profile).subscribe({
+      next: () => {
+        this.saving = false;
+        this.saved = true;
+        setTimeout(() => (this.saved = false), SAVED_FEEDBACK_MS);
+      },
+      error: (err) => {
+        this.saving = false;
+        this.saveError = err?.error?.message ?? T.errors.saveProfile;
+      },
     });
   }
 
@@ -82,9 +83,7 @@ export class ProfileComponent implements OnInit {
     if (!this.selectedFile) return;
     this.uploading = true;
     this.uploadError = '';
-    const formData = new FormData();
-    formData.append('cv', this.selectedFile);
-    this.api.post<UploadCvResult>('/profiles/me/cv', formData, this.auth.token).subscribe({
+    this.service.uploadCv(this.selectedFile).subscribe({
       next: (result) => {
         this.profile = { ...this.profile, ...result.profile };
         this.applyExtracted(result.extracted);
@@ -93,11 +92,12 @@ export class ProfileComponent implements OnInit {
       },
       error: (err) => {
         this.uploading = false;
-        this.uploadError = err?.error?.message ?? 'Error al subir el PDF';
+        this.uploadError = err?.error?.message ?? T.errors.uploadCv;
       },
     });
   }
 
+  /** Rellena solo los campos que el usuario aún no había escrito a mano. */
   private applyExtracted(extracted: ExtractedCv) {
     if (!extracted) return;
     const profile = this.profile;

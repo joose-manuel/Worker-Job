@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { readFile } from 'fs/promises';
-import { AiService } from '../ai/ai.service';
+import { AiService, DEFAULT_MODEL } from '../ai/ai.service';
 
 export interface ParsedCv {
   summary?: string;
@@ -46,7 +46,7 @@ export class CvParserService {
         system:
           'Eres un parser de hojas de vida. Responde ÚNICAMENTE con un JSON válido (objeto), sin markdown ni texto adicional.',
         message: `Extrae los datos de esta hoja de vida y devuelve un JSON con exactamente estas claves (usa null si no aparece): summary (resumen profesional de máx 3 líneas), skills (array de strings con las habilidades técnicas), experience (experiencia laboral resumida), education (educación resumida), location (ciudad/país), phone (teléfono), desiredRole (rol al que aspira según su perfil).\n\nHOJA DE VIDA:\n${truncated}`,
-        model: 'llama-3.3-70b-versatile',
+        model: DEFAULT_MODEL,
       });
       const cleaned = response.content.replace(/```json|```/g, '').trim();
       const start = cleaned.indexOf('{');

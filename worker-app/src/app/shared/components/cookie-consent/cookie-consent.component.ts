@@ -1,35 +1,33 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-
-const STORAGE_KEY = 'worker-job-cookie-consent';
+import { T } from '@core/const';
+import { CookieConsentService } from './cookie-consent/service';
 
 @Component({
   selector: 'app-cookie-consent',
   standalone: true,
   imports: [CommonModule, RouterLink],
-  templateUrl: './cookie-consent.component.html',
-  styleUrl: './cookie-consent.component.css',
+  templateUrl: './cookie-consent/cookie-consent.component.html',
+  styleUrl: './cookie-consent/cookie-consent.component.css',
 })
 export class CookieConsentComponent implements OnInit {
+  private readonly service = inject(CookieConsentService);
+
   visible = false;
+  readonly t = T.cookieConsent;
 
   ngOnInit() {
-    if (typeof localStorage === 'undefined') return;
-    this.visible = !localStorage.getItem(STORAGE_KEY);
+    this.visible = this.service.isPending();
   }
 
   accept() {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY, 'accepted');
-    }
+    this.service.accept();
     this.visible = false;
   }
 
   reject() {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY, 'rejected');
-    }
+    this.service.reject();
     this.visible = false;
   }
 }

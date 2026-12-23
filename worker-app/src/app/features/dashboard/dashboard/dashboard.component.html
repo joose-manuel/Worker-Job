@@ -1,0 +1,89 @@
+﻿<div class="page">
+  <h1 class="mono mb">▸ {{ t.title }}</h1>
+
+  <div class="terminal mb">
+    <span class="prompt">$</span> worker-job status --user={{ user?.name || 'anon' }}<br>
+    <span class="prompt">$</span> empleos: {{ jobs.length }} | postulaciones: {{ applications.length }} |
+    entrevistas: {{ interviews.length }} | worker: {{ config?.enabled ? 'ON' : 'OFF' }}
+  </div>
+
+  <div class="grid stats-grid">
+    <div class="card stat">
+      <div class="num glow">{{ jobs.length }}</div>
+      <div class="dim mono">{{ t.statJobs }}</div>
+    </div>
+    <div class="card stat">
+      <div class="num glow">{{ applications.length }}</div>
+      <div class="dim mono">{{ t.statApplications }}</div>
+    </div>
+    <div class="card stat">
+      <div class="num glow">{{ interviews.length }}</div>
+      <div class="dim mono">{{ t.statInterviews }}</div>
+    </div>
+    <div class="card stat">
+      <div class="num" [class.glow]="config?.enabled">{{ config?.enabled ? 'ON' : 'OFF' }}</div>
+      <div class="dim mono">{{ t.statWorker }}</div>
+    </div>
+  </div>
+
+  <div class="card mt">
+    <h3 class="mono mb"># {{ t.recentJobs }}</h3>
+
+    <div class="filters">
+      <input class="input" [(ngModel)]="filters.text" (ngModelChange)="page = 1" [placeholder]="t.filters.searchPlaceholder" />
+      <select class="input" [(ngModel)]="filters.status" (ngModelChange)="page = 1">
+        <option value="">{{ t.filters.statusAll }}</option>
+        <option value="found">{{ t.foundFull }}</option>
+        <option value="applied">{{ t.applied }}</option>
+        <option value="interview">{{ t.interview }}</option>
+        <option value="rejected">{{ t.rejected }}</option>
+        <option value="accepted">{{ t.accepted }}</option>
+      </select>
+      <select class="input" [(ngModel)]="filters.match" (ngModelChange)="page = 1">
+        <option *ngFor="let o of matchOptions" [value]="o.value">{{ o.label }}</option>
+      </select>
+    </div>
+
+    <p class="dim mono" *ngIf="filteredJobs.length === 0">{{ t.noResults }}</p>
+
+    <div class="job-row" *ngFor="let job of pageJobs">
+      <div class="job-info">
+        <div class="job-title">
+          <span class="badge badge-neon" *ngIf="job.matchPercent">{{ t.jobsMatchPrefix }} {{ job.matchPercent }}%</span>
+          <span class="badge" [ngClass]="statusBadge(job).class">{{ statusBadge(job).label }}</span>
+          <a *ngIf="job.url" [href]="job.url" target="_blank" class="mono">{{ job.title }}</a>
+          <span *ngIf="!job.url" class="mono">{{ job.title }}</span>
+        </div>
+        <div class="dim">{{ job.company || t.companyFallback }} · {{ job.location || t.locationUnknown }}</div>
+      </div>
+      <div class="job-date dim mono" *ngIf="job.postedAt">{{ t.publishedAgo }} {{ daysSince(job.postedAt) }} {{ t.days }}<br>({{ job.postedAt | date: dateFormat }})</div>
+      <div class="job-date dim mono" *ngIf="!job.postedAt">{{ t.found }}<br>{{ job.createdAt | date: dateFormat }}</div>
+      <button class="btn btn-danger btn-sm" (click)="remove(job.id)">✕</button>
+    </div>
+
+    <div class="flex-between pagination" *ngIf="filteredJobs.length > 0">
+      <button class="btn btn-sm" (click)="page = page - 1" [disabled]="page <= 1">{{ tPrev }}</button>
+      <span class="dim mono">página {{ page }} / {{ totalPages }}</span>
+      <button class="btn btn-sm" (click)="page = page + 1" [disabled]="page >= totalPages">{{ tNext }}</button>
+    </div>
+  </div>
+
+  <div class="grid mt side-grid">
+    <div class="card">
+      <h3 class="mono mb"># {{ t.upcomingInterviews }}</h3>
+      <p class="dim mono" *ngIf="interviews.length === 0">{{ t.noInterviews }}</p>
+      <div *ngFor="let app of interviews" class="flex-between row">
+        <span>{{ app.job?.title ?? t.deletedJob }} · {{ app.job?.company ?? t.dash }}</span>
+        <span class="badge badge-yellow">{{ app.interviewAt | date: interviewFormat }}</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3 class="mono mb"># {{ t.quickAccess }}</h3>
+      <div class="grid">
+        <a routerLink="/jobs" class="btn">⚡ {{ t.quick.scan }}</a>
+        <a routerLink="/profile" class="btn">📎 {{ t.quick.cv }}</a>
+        <a routerLink="/ai-worker" class="btn">⚙ {{ t.quick.worker }}</a>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,106 @@
+﻿<div class="page">
+  <div class="flex-between mb page-head">
+    <h1 class="mono">▸ {{ t.title }}</h1>
+    <span class="badge" [ngClass]="config.enabled ? 'badge-neon' : 'badge-red'">
+      {{ config.enabled ? 'ACTIVO' : 'INACTIVO' }}
+    </span>
+  </div>
+
+  <div class="grid config-grid">
+    <div class="card">
+      <h3 class="mono mb"># {{ t.searchSection }}</h3>
+      <div class="grid">
+        <div>
+          <label class="label">{{ t.keywords }}</label>
+          <input class="input" [ngModel]="keywordsText" (ngModelChange)="keywordsText = $event; syncKeywords()" [placeholder]="t.keywordsPlaceholder" />
+        </div>
+        <div>
+          <label class="label">{{ t.portals }}</label>
+          <div class="portal-selector">
+            <button class="btn btn-secondary btn-sm" type="button" (click)="portalDropdownOpen = !portalDropdownOpen">
+              {{ t.selectPortals }}
+            </button>
+            <div class="portal-menu" *ngIf="portalDropdownOpen">
+              <label class="portal-item" *ngFor="let portal of portals">
+                <input type="checkbox" [checked]="isSelected(portal.key)" (change)="togglePortalSelection(portal.key, isChecked($event))" />
+                {{ portal.label }}
+              </label>
+              <div class="portal-add">
+                <input class="input" [(ngModel)]="newPortal" [placeholder]="t.newPortal" />
+                <button class="btn btn-primary btn-sm" type="button" (click)="addPortal()">+</button>
+              </div>
+            </div>
+            <div class="portal-chips">
+              <span class="chip" *ngFor="let portal of selectedPortals">
+                {{ portal }}
+                <button type="button" class="chip-remove" (click)="togglePortalSelection(portal, false)">×</button>
+              </span>
+            </div>
+            <p class="dim portal-warn">{{ t.portalsWarning }}</p>
+          </div>
+        </div>
+        <div>
+          <label class="label">{{ t.minSalary }}</label>
+          <input class="input" type="number" [(ngModel)]="config.minSalary" />
+        </div>
+        <div>
+          <label class="label">{{ t.minMatchLabel }}</label>
+          <input class="input" type="number" [(ngModel)]="config.minMatchPercent" min="0" max="100" />
+        </div>
+        <div>
+          <label class="label">{{ t.modality }}</label>
+          <select class="input" [(ngModel)]="config.modality">
+            <option *ngFor="let o of modalityOptions" [value]="o.value">{{ o.label }}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="mono mb"># {{ t.behaviorSection }}</h3>
+      <div class="grid">
+        <div>
+          <label class="label">{{ t.model }}</label>
+          <select class="input" [(ngModel)]="config.model">
+            <option *ngFor="let m of modelOptions" [value]="m.value">{{ m.label }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="label">{{ t.interval }}</label>
+          <input class="input" type="number" [(ngModel)]="config.intervalMinutes" min="5" max="1440" />
+        </div>
+        <label class="toggle flex">
+          <input type="checkbox" [(ngModel)]="config.enabled" />
+          <span class="mono">{{ t.enabled }}</span>
+        </label>
+        <label class="toggle flex">
+          <input type="checkbox" [(ngModel)]="config.autoApply" />
+          <span class="mono">{{ t.autoApply }}</span>
+        </label>
+        <div class="grid">
+          <div>
+            <label class="label">{{ t.notify }}</label>
+            <div class="terminal" *ngIf="config.ntfyTopic">
+              <span class="prompt">$</span> {{ t.yourTopic }} <strong>{{ config.ntfyTopic }}</strong>
+              <button type="button" class="btn btn-secondary btn-sm" (click)="copyTopic()">{{ t.copyTopic }}</button>
+            </div>
+            <p class="dim portal-warn">
+              <span *ngFor="let step of ntfySteps">{{ step }}<br></span>
+            </p>
+          </div>
+          <label class="toggle flex">
+            <input type="checkbox" [(ngModel)]="config.notifyWhatsapp" />
+            <span class="mono">{{ t.notifyHint }}</span>
+          </label>
+        </div>
+        <div class="terminal" *ngIf="config.lastRunAt">
+          <span class="prompt">$</span> {{ t.lastRun }} {{ config.lastRunAt | date: lastRunFormat }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-primary mt" (click)="save()" [disabled]="saving">
+    {{ saving ? t.saving : t.save }}
+  </button>
+</div>

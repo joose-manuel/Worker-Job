@@ -1,0 +1,4 @@
+{
+  "extends": "../tsconfig.typeorm.json",
+  "include": ["../src/**/*.ts"]
+}

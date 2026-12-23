@@ -8,5 +8,8 @@
     "resolveJsonModule": true,
     "outDir": "../dist/out-tsc"
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts"],
+  "ts-node": {
+    "transpileOnly": true
+  }
 }

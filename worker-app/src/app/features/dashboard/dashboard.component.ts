@@ -1,31 +1,48 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { ApiService } from '../../core/services/api.service';
-import { AuthService } from '../../core/services/auth.service';
-import { Application, Job, WorkerConfig } from '../../core/models/models';
+import { AuthService } from '@core/services/auth.service';
+import { MATCH_OPTIONS, NO_APPLICATION_BADGE, T, badgeForStatus } from '@core/const';
+import { Application, Job, StatusBadge, WorkerConfig } from '@core/interfaces';
+import { daysSince } from '@core/utils/job.utils';
+import { DashboardService } from './dashboard/service';
+import { DASHBOARD_PAGE_SIZE } from './dashboard/const';
+import { DashboardFilters } from './dashboard/interfaces';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
   imports: [CommonModule, RouterLink, FormsModule],
-  templateUrl: './dashboard.component.html',
-  styleUrl: './dashboard.component.css',
+  templateUrl: './dashboard/dashboard.component.html',
+  styleUrl: './dashboard/dashboard.component.css',
 })
 export class DashboardComponent implements OnInit {
+  private readonly service = inject(DashboardService);
+  private readonly auth = inject(AuthService);
+
   jobs: Job[] = [];
   applications: Application[] = [];
   config: WorkerConfig | null = null;
   user: { name: string } | null = null;
-  filters = { text: '', status: '', match: 0 };
+  filters: DashboardFilters = { text: '', status: '', match: 0 };
   page = 1;
-  pageSize = 8;
+  pageSize = DASHBOARD_PAGE_SIZE;
 
-  constructor(
-    private readonly api: ApiService,
-    private readonly auth: AuthService,
-  ) {}
+  readonly t = T.dashboard;
+  readonly tPrev = T.common.prev;
+  readonly tNext = T.common.next;
+  readonly matchOptions = MATCH_OPTIONS;
+  readonly dateFormat = T.jobs.dateFormat;
+  readonly interviewFormat = T.dashboard.interviewFormat;
+  readonly daysSince = daysSince;
+
+  ngOnInit() {
+    this.service.loadJobs().subscribe((data) => (this.jobs = data));
+    this.service.loadApplications().subscribe((data) => (this.applications = data));
+    this.service.loadConfig().subscribe((data) => (this.config = data));
+    this.auth.currentUser$.subscribe((u) => (this.user = u));
+  }
 
   get interviews() {
     return this.applications.filter((a) => a.status === 'interview' && a.interviewAt);
@@ -35,20 +52,10 @@ export class DashboardComponent implements OnInit {
     return this.applications.find((a) => a.jobId === jobId);
   }
 
-  statusBadge(job: Job): { label: string; class: string } {
+  statusBadge(job: Job): StatusBadge {
     const app = this.appFor(job.id);
-    if (!app) return { label: 'no aplicado', class: 'badge-dim' };
-    const map: Record<string, { label: string; class: string }> = {
-      applied: { label: 'aplicado', class: 'badge-cyan' },
-      interview: { label: 'entrevista', class: 'badge-yellow' },
-      rejected: { label: 'rechazado', class: 'badge-red' },
-      accepted: { label: 'aceptado', class: 'badge-neon' },
-    };
-    return map[app.status] ?? { label: app.status, class: 'badge-dim' };
-  }
-
-  daysSince(date: string): number {
-    return Math.max(0, Math.floor((Date.now() - new Date(date).getTime()) / 86_400_000));
+    if (!app) return NO_APPLICATION_BADGE;
+    return badgeForStatus(app.status);
   }
 
   get filteredJobs(): Job[] {
@@ -70,16 +77,8 @@ export class DashboardComponent implements OnInit {
     return this.filteredJobs.slice(start, start + this.pageSize);
   }
 
-  ngOnInit() {
-    const token = this.auth.token;
-    this.api.get<Job[]>('/jobs', token).subscribe((data) => (this.jobs = data));
-    this.api.get<Application[]>('/applications', token).subscribe((data) => (this.applications = data));
-    this.api.get<WorkerConfig>('/worker-config/me', token).subscribe((data) => (this.config = data));
-    this.auth.currentUser$.subscribe((u) => (this.user = u));
-  }
-
   remove(id: number) {
-    this.api.delete(`/jobs/${id}`, this.auth.token).subscribe(() => {
+    this.service.removeJob(id).subscribe(() => {
       this.jobs = this.jobs.filter((j) => j.id !== id);
     });
   }

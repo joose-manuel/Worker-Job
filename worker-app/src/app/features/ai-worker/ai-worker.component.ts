@@ -1,23 +1,26 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ApiService } from '../../core/services/api.service';
-import { AuthService } from '../../core/services/auth.service';
-import { WorkerConfig } from '../../core/models/models';
+import { FALLBACK_PORTAL_CATALOG, T, toPortalKey } from '@core/const';
+import { PortalInfo, WorkerConfig } from '@core/interfaces';
+import { AiWorkerService } from './ai-worker/service';
+import { AI_MODELS, MAX_PORTALS_PER_SCAN, MODALITY_OPTIONS } from './ai-worker/const';
 
 @Component({
   selector: 'app-ai-worker',
   standalone: true,
   imports: [CommonModule, FormsModule],
-  templateUrl: './ai-worker.component.html',
-  styleUrl: './ai-worker.component.css',
+  templateUrl: './ai-worker/ai-worker.component.html',
+  styleUrl: './ai-worker/ai-worker.component.css',
 })
 export class AiWorkerComponent implements OnInit {
+  private readonly service = inject(AiWorkerService);
+
   config: WorkerConfig = {
     keywords: [],
     portals: [],
     intervalMinutes: 60,
-    model: 'llama-3.3-70b-versatile',
+    model: AI_MODELS[0].value,
     enabled: false,
     autoApply: false,
     notifyWhatsapp: false,
@@ -25,24 +28,59 @@ export class AiWorkerComponent implements OnInit {
   };
   keywordsText = '';
   selectedPortals: string[] = [];
-  portalOptions = ['Computrabajo', 'El Empleo', 'Trabajo.org', 'Indeed', 'LinkedIn'];
+  /** Catálogo que devuelve GET /jobs/portals. Si el back está caído, se muestra igual la lista base. */
+  portals: PortalInfo[] = [...FALLBACK_PORTAL_CATALOG];
+  portalsLoading = false;
   newPortal = '';
   portalDropdownOpen = false;
   saving = false;
+  loadError: string | null = null;
+  saveError: string | null = null;
 
-  constructor(
-    private readonly api: ApiService,
-    private readonly auth: AuthService,
-  ) {}
+  readonly t = T.aiWorker;
+  readonly ntfySteps = T.aiWorker.ntfyHelp;
+  readonly modelOptions = AI_MODELS;
+  readonly modalityOptions = MODALITY_OPTIONS;
+  readonly maxPortals = MAX_PORTALS_PER_SCAN;
+  /** Formato de la fecha de última ejecución en el bloque de terminal. */
+  readonly lastRunFormat = 'medium';
 
   ngOnInit() {
-    this.api.get<WorkerConfig>('/worker-config/me', this.auth.token).subscribe((data) => {
-      if (data) {
-        this.config = { ...this.config, ...data };
-        this.keywordsText = (data.keywords ?? []).join(', ');
-        this.selectedPortals = [...(data.portals ?? [])].map((p) => this.aliasPortal(p));
-      }
+    this.loadPortals();
+    this.service.loadConfig().subscribe({
+      next: (data) => {
+        if (data) {
+          this.config = { ...this.config, ...data };
+          this.keywordsText = (data.keywords ?? []).join(', ');
+          this.selectedPortals = [...(data.portals ?? [])].map((p) => toPortalKey(p));
+        }
+      },
+      error: (err) => (this.loadError = err?.error?.message ?? T.errors.loadConfig),
     });
+  }
+
+  private loadPortals() {
+    this.portalsLoading = true;
+    this.service.loadPortals().subscribe({
+      next: (data) => {
+        if (data?.length) {
+          this.portals = data;
+        }
+        this.portalsLoading = false;
+      },
+      error: (err) => {
+        this.portalsLoading = false;
+        this.loadError = err?.error?.message ?? T.errors.loadPortals;
+      },
+    });
+  }
+
+  portalReason(key: string): string | undefined {
+    return this.portals.find((p) => p.key === key)?.reason;
+  }
+
+  isSelected(key: string): boolean {
+    return this.selectedPortals.includes(key);
   }
 
   copyTopic() {
@@ -51,20 +89,11 @@ export class AiWorkerComponent implements OnInit {
     }
   }
 
-  private aliasPortal(value: string): string {
-    const aliases: Record<string, string> = {
-      computrabajo: 'Computrabajo',
-      elempleo: 'El Empleo',
-      'el empleo': 'El Empleo',
-      'trabajo.org': 'Trabajo.org',
-      indeed: 'Indeed',
-      linkedin: 'LinkedIn',
-    };
-    return aliases[value.toLowerCase().trim()] ?? value;
-  }
-
   syncKeywords() {
-    this.config.keywords = this.keywordsText.split(',').map((s) => s.trim()).filter(Boolean);
+    this.config.keywords = this.keywordsText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
   }
 
   isChecked(event: Event): boolean {
@@ -84,20 +113,26 @@ export class AiWorkerComponent implements OnInit {
     if (!portal) {
       return;
     }
-    if (!this.portalOptions.includes(portal)) {
-      this.portalOptions = [...this.portalOptions, portal];
+    const key = toPortalKey(portal);
+    if (!this.portals.some((p) => p.key === key)) {
+      this.portals = [...this.portals, { key, label: portal, enabled: true }];
     }
-    if (!this.selectedPortals.includes(portal)) {
-      this.selectedPortals = [...this.selectedPortals, portal];
+    if (!this.selectedPortals.includes(key)) {
+      this.selectedPortals = [...this.selectedPortals, key];
     }
     this.newPortal = '';
   }
 
   save() {
     this.saving = true;
+    this.saveError = '';
     this.config.portals = [...this.selectedPortals];
-    this.api.put<WorkerConfig>('/worker-config/me', this.config, this.auth.token).subscribe(() => {
-      this.saving = false;
+    this.service.saveConfig(this.config).subscribe({
+      next: () => (this.saving = false),
+      error: (err) => {
+        this.saving = false;
+        this.saveError = err?.error?.message ?? T.errors.saveConfig;
+      },
     });
   }
 }

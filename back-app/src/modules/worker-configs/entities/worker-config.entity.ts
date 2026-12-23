@@ -1,5 +1,6 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, OneToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
+﻿import { Column, CreateDateColumn, Entity, JoinColumn, OneToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 import { User } from '../../auth/entities/user.entity';
+import { DEFAULT_MODEL } from '../../ai/ai.service';
 
 @Entity('worker_configs')
 export class WorkerConfig {
@@ -31,7 +32,7 @@ export class WorkerConfig {
   @Column({ type: 'varchar', length: 50, nullable: true })
   modality: string | null;
 
-  @Column({ type: 'varchar', length: 100, default: 'llama-3.3-70b-versatile' })
+  @Column({ type: 'varchar', length: 100, default: DEFAULT_MODEL })
   model: string;
 
   @Column({ type: 'boolean', default: false })

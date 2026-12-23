@@ -1,0 +1,14 @@
+<div class="cookie-backdrop" *ngIf="visible" (click)="reject()"></div>
+
+<div class="cookie-modal card" *ngIf="visible" role="dialog" [attr.aria-label]="t.ariaLabel">
+  <div class="cookie-head">
+    <h3 class="mono glow">{{ t.title }}</h3>
+    <button class="collapse-btn" (click)="reject()" [title]="t.closeTitle">{{ t.close }}</button>
+  </div>
+  <p class="desc mb">{{ t.body }}</p>
+  <div class="cookie-actions">
+    <a routerLink="/privacy" class="btn btn-sm">{{ t.privacy }}</a>
+    <button class="btn btn-sm" (click)="reject()">{{ t.reject }}</button>
+    <button class="btn btn-primary btn-sm" (click)="accept()">{{ t.accept }}</button>
+  </div>
+</div>

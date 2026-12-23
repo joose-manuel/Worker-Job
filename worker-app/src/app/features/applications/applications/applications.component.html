@@ -1,0 +1,53 @@
+<div class="page">
+  <h1 class="mono mb">▸ {{ t.title }} <span class="dim">({{ applications.length }})</span></h1>
+
+  <div class="terminal mb error-terminal" *ngIf="loadError">
+    <span class="prompt">$</span> {{ loadError }}
+  </div>
+
+  <p class="dim mono" *ngIf="applications.length === 0">
+    {{ t.empty }}
+  </p>
+
+  <div class="grid">
+    <div class="card app-card" *ngFor="let app of applications">
+      <div class="flex-between app-head">
+        <div class="flex gap wrap" *ngIf="app.job">
+          <span class="badge badge-neon" *ngIf="app.job.matchPercent">{{ t.matchPrefix }} {{ app.job.matchPercent }}%</span>
+          <span class="badge badge-secondary">{{ sourceLabel(app.job) }}</span>
+          <span class="badge" [ngClass]="statusClass(app.status)">{{ statusLabel(app.status) }}</span>
+        </div>
+        <span class="badge" *ngIf="!app.job" [ngClass]="statusClass(app.status)">{{ statusLabel(app.status) }}</span>
+        <button class="btn btn-danger btn-sm" (click)="remove(app.id)">{{ t.remove }}</button>
+      </div>
+
+      <ng-container *ngIf="app.job; else deletedJob">
+        <h3 class="mono mt">{{ app.job.title }}</h3>
+        <p class="dim">{{ app.job.company }} <span *ngIf="app.job.location">· {{ app.job.location }}</span></p>
+        <p class="desc">{{ app.job.description }}</p>
+        <p class="mono reason" *ngIf="app.job.matchReason">// {{ app.job.matchReason }}</p>
+        <p class="mono date">
+          {{ jobDateLabel(app.job) }} {{ jobDateValue(app.job) | date: t.dateFormat }}
+          (desde {{ daysSince(jobDateValue(app.job)) }} días) · {{ t.appliedOn }} {{ app.appliedAt | date: t.dateFormat }}
+        </p>
+        <div class="flex mt wrap app-links">
+          <button class="btn btn-primary" (click)="copyApplyLink(app.job)" [disabled]="copying === app.job.id || !(app.job.applyUrl || app.job.url)">
+            {{ copied[app.job.id] ? t.linkCopied : (copying === app.job.id ? t.copying : t.copyLink) }}
+          </button>
+          <a *ngIf="app.job.applyUrl || app.job.url" [href]="app.job.applyUrl || app.job.url" target="_blank" class="btn btn-secondary">{{ t.openOffer }}</a>
+        </div>
+      </ng-container>
+      <ng-template #deletedJob>
+        <h3 class="mono mt">{{ t.deletedJob }}</h3>
+        <p class="dim">{{ t.appliedOn }} {{ app.appliedAt | date: t.dateFormat }}</p>
+      </ng-template>
+
+      <div class="flex mt app-update">
+        <select class="input" style="width:auto" [ngModel]="app.status" (ngModelChange)="update(app.id, { status: $event })">
+          <option *ngFor="let o of updateOptions" [value]="o.value">{{ o.label }}</option>
+        </select>
+        <input class="input" style="width:auto" type="datetime-local" [ngModel]="toLocal(app.interviewAt)" (ngModelChange)="update(app.id, { interviewAt: $event })" [title]="interviewTitle" />
+      </div>
+    </div>
+  </div>
+</div>

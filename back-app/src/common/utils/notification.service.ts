@@ -1,18 +1,36 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { createHmac } from 'crypto';
 import { Job } from '../../modules/jobs/entities/job.entity';
+import { requireJwtSecret } from '../config/jwt-secret';
 
 /**
  * Notificaciones push vía ntfy (https://ntfy.sh) — gratis, sin API key.
- * Cada usuario tiene un topic fijo: worker-ia-{userId}.
- * El usuario instala la app ntfy y se suscribe a su topic.
+ *
+ * Sobre el nombre del topic: en ntfy no hay registro de usuarios, así que el
+ * topic ES la contraseña. La documentación lo dice así: "By default, the ntfy
+ * server is open for everyone, meaning everyone can read and write to any topic
+ * (this is how ntfy.sh is configured)".
+ *
+ * Por eso el topic no puede ser `worker-ia-{userId}`: eso es una secuencia que
+ * cualquiera recorre con `curl https://ntfy.sh/worker-ia-1/json` y lee las
+ * notificaciones de todos los usuarios. Le pegamos un sufijo derivado con HMAC
+ * del JWT_SECRET, que sin el secreto es impredecible pero sigue siendo
+ * determinista, así que no hace falta guardar nada en la base ni añadir
+ * columna.
  */
 @Injectable()
 export class NotificationService {
   private readonly logger = new Logger(NotificationService.name);
   private readonly baseUrl = (process.env.NTFY_BASE_URL ?? 'https://ntfy.sh').trim();
+  private readonly secret = requireJwtSecret();
 
   getTopic(userId: number): string {
-    return `worker-ia-${userId}`;
+    return `worker-ia-${userId}-${this.suffixFor(userId)}`;
+  }
+
+  /** Sufijo aleatorio pero estable: el mismo usuario siempre da el mismo topic. */
+  private suffixFor(userId: number): string {
+    return createHmac('sha256', this.secret).update(`ntfy-topic-${userId}`).digest('hex').slice(0, 12);
   }
 
   async sendWelcome(userId: number): Promise<boolean> {

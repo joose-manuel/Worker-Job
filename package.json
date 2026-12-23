@@ -5,11 +5,13 @@
   "scripts": {
     "front": "npm --prefix worker-app run start",
     "back": "nx serve back-app",
-    "typeorm": "TS_NODE_TRANSPILE_ONLY=true TS_NODE_PROJECT=back-app/tsconfig.typeorm.json typeorm-ts-node-commonjs -d back-app/src/database/data-source.ts",
+    "typeorm": "node back-app/scripts/typeorm-cli.js -d back-app/src/database/data-source.ts",
     "typeorm:run": "npm run typeorm migration:run",
     "typeorm:revert": "npm run typeorm migration:revert",
     "build:back": "nx build back-app",
     "build:front": "npm --prefix worker-app run build",
+    "test:back": "node back-app/test/run.js",
+    "typecheck:back": "tsc --noEmit -p back-app/tsconfig.test.json",
     "start:back": "node dist/back-app/main.js",
     "deploy:back": "git push origin dev",
     "deploy:front": "npx vercel --cwd worker-app --prod"
@@ -44,6 +46,7 @@
     "@nestjs/mapped-types": "^2.1.1",
     "@nestjs/platform-express": "^11.0.0",
     "@nestjs/schedule": "^6.1.3",
+    "@nestjs/throttler": "^6.7.1",
     "@nestjs/typeorm": "^11.0.3",
     "axios": "^1.6.0",
     "bcryptjs": "^3.0.3",

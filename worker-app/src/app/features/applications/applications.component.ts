@@ -1,100 +1,73 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ApiService } from '../../core/services/api.service';
-import { AuthService } from '../../core/services/auth.service';
-import { Application, Job } from '../../core/models/models';
-
-const STATUS_LABELS: Record<string, string> = {
-  applied: 'postulado',
-  interview: 'entrevista',
-  rejected: 'rechazado',
-  accepted: 'aceptado',
-};
+import { COPY_FEEDBACK_MS, T, classForStatus, labelForStatus } from '@core/const';
+import { Application, Job } from '@core/interfaces';
+import { applyLinkOf, daysSince, jobDateLabel, jobDateValue, jobSourceKey, jobSourceLabel, toLocalInput } from '@core/utils/job.utils';
+import { ApplicationsService } from './applications/service';
+import { APPLICATION_STATUS_OPTIONS, APPLICATION_STATUS_UPDATE_OPTIONS } from './applications/const';
 
 @Component({
   selector: 'app-applications',
   standalone: true,
   imports: [CommonModule, FormsModule],
-  templateUrl: './applications.component.html',
-  styleUrl: './applications.component.css',
+  templateUrl: './applications/applications.component.html',
+  styleUrl: './applications/applications.component.css',
 })
 export class ApplicationsComponent implements OnInit {
+  private readonly service = inject(ApplicationsService);
+
   applications: Application[] = [];
   copying: number | null = null;
   copied: Record<number, boolean> = {};
+  loadError: string | null = null;
 
-  constructor(
-    private readonly api: ApiService,
-    private readonly auth: AuthService,
-  ) {}
+  readonly t = T.applications;
+  readonly statusOptions = APPLICATION_STATUS_OPTIONS;
+  readonly updateOptions = APPLICATION_STATUS_UPDATE_OPTIONS;
+  readonly interviewTitle = T.applications.interviewTitle;
+
+  readonly toLocal = toLocalInput;
+  readonly jobDateValue = jobDateValue;
+  readonly jobDateLabel = jobDateLabel;
+  readonly daysSince = daysSince;
+  readonly sourceLabel = jobSourceLabel;
+  readonly jobSourceKey = jobSourceKey;
 
   ngOnInit() {
     this.load();
   }
 
   load() {
-    this.api.get<Application[]>('/applications', this.auth.token).subscribe((data) => (this.applications = data));
+    this.service.list().subscribe({
+      next: (data) => (this.applications = data),
+      error: (err) => (this.loadError = err?.error?.message ?? T.errors.loadApplications),
+    });
   }
 
   update(id: number, dto: Record<string, unknown>) {
-    this.api.patch(`/applications/${id}`, dto, this.auth.token).subscribe(() => this.load());
+    this.service.update(id, dto).subscribe(() => this.load());
   }
 
   remove(id: number) {
-    this.api.delete(`/applications/${id}`, this.auth.token).subscribe(() => this.load());
+    this.service.remove(id).subscribe(() => this.load());
   }
 
-  statusLabel(status: string) {
-    return STATUS_LABELS[status] ?? status;
+  statusLabel(status: string): string {
+    return labelForStatus(status);
   }
 
-  statusClass(status: string) {
-    return (
-      { applied: 'badge-cyan', interview: 'badge-yellow', rejected: 'badge-red', accepted: 'badge-neon' }[status] ?? ''
-    );
+  statusClass(status: string): string {
+    return classForStatus(status);
   }
 
-  toLocal(iso?: string | null) {
-    return iso ? iso.slice(0, 16) : '';
-  }
-
-  sourceLabel(job: Job): string {
-    const source = this.jobSource(job).toLowerCase();
-    return source === 'other' ? 'Otra web' : source;
-  }
-
-  jobSource(job: Job): string {
-    const url = (job.applyUrl || job.url || '').toLowerCase();
-    if (!url) return 'Sin link';
-    if (url.includes('computrabajo')) return 'Computrabajo';
-    if (url.includes('linkedin.com')) return 'LinkedIn';
-    if (url.includes('indeed')) return 'Indeed';
-    if (url.includes('bumeran')) return 'Bumeran';
-    if (url.includes('occ')) return 'OCC';
-    return 'Other';
-  }
-
-  jobDateValue(job: Job): string {
-    return job.postedAt || job.createdAt;
-  }
-
-  jobDateLabel(job: Job): string {
-    return job.postedAt ? 'publicada el' : 'registrada el';
-  }
-
-  daysSince(date: string): number {
-    return Math.max(0, Math.floor((Date.now() - new Date(date).getTime()) / 86_400_000));
-  }
-
+  /** Copia el link de la oferta postulada, con fallback sin clipboard. */
   async copyApplyLink(job: Job) {
-    const link = job.applyUrl || job.url;
+    const link = applyLinkOf(job);
     if (!link) return;
     this.copying = job.id;
     try {
       await navigator.clipboard.writeText(link);
-      this.copied[job.id] = true;
-      setTimeout(() => (this.copied[job.id] = false), 1500);
     } catch {
       const el = document.createElement('textarea');
       el.value = link;
@@ -102,9 +75,9 @@ export class ApplicationsComponent implements OnInit {
       el.select();
       document.execCommand('copy');
       el.remove();
-      this.copied[job.id] = true;
-      setTimeout(() => (this.copied[job.id] = false), 1500);
     }
+    this.copied[job.id] = true;
+    setTimeout(() => (this.copied[job.id] = false), COPY_FEEDBACK_MS);
     this.copying = null;
   }
 }

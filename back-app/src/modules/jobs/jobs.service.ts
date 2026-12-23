@@ -1,10 +1,11 @@
-import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
+﻿import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Job } from './entities/job.entity';
 import { ProfilesService } from '../profiles/profiles.service';
 import { WorkerConfigsService } from '../worker-configs/worker-configs.service';
-import { AiService } from '../ai/ai.service';
+import { AiService, DEFAULT_MODEL } from '../ai/ai.service';
+import { buildBaseQuery, mergeQueries } from './query-builder';
 import {
   Budget,
   PortalScraper,
@@ -17,7 +18,8 @@ import {
   parseSalaryToNumber,
   politeFetch,
   clip,
-} from './portal-scrapers';
+  PORTAL_CATALOG,
+} from './portals';
 
 const SCAN_MIN_INTERVAL_MS = 60_000;
 const REQUEST_BUDGET = 40;
@@ -66,6 +68,18 @@ export class JobsService {
     private readonly aiService: AiService,
   ) {}
 
+  /**
+   * Portales que se van a escanear. Se resuelve antes de encolar y también
+   * dentro de scan() para que lo que se encola y lo que se ejecuta coincidan
+   * aunque la config cambie entremedias.
+   */
+  async getConfiguredPortals(userId: number): Promise<string[]> {
+    const config = await this.configsService.get(userId);
+    const configured = (config?.portals ?? []).map(normalizePortalName).filter(Boolean);
+    if (configured.length) return [...new Set(configured)];
+    return [...new Set(PORTAL_CATALOG.map((p) => p.key))];
+  }
+
   findByUser(userId: number): Promise<Job[]> {
     return this.jobsRepository.find({
       where: { userId },
@@ -106,7 +120,7 @@ export class JobsService {
       system:
         'Eres un experto redactando mensajes de postulación laboral. Responde SOLO con el texto del mensaje, listo para copiar y pegar. Máximo 120 palabras, tono profesional y directo, en español.',
       message: `Redacta un mensaje de postulación para esta vacante:\n\nVACANTE: ${job.title} en ${job.company ?? 'la empresa'}\nDescripción: ${job.description ?? 'sin detalle'}\n\nCANDIDATO:\n- Resumen: ${profile?.summary ?? 'no definido'}\n- Skills: ${profile?.skills?.join(', ') ?? 'no definidas'}\n- Experiencia: ${profile?.experience ?? 'no definida'}`,
-      model: 'llama-3.3-70b-versatile',
+      model: DEFAULT_MODEL,
     });
     return { letter: response.content.trim() };
   }
@@ -136,10 +150,10 @@ export class JobsService {
     const location = profile.location ?? 'Colombia';
     const selectedPortals = config.portals?.length
       ? [...new Set(config.portals.map(normalizePortalName))]
-      : ['computrabajo', 'elempleo'];
+      : PORTAL_CATALOG.map((p) => p.key);
 
     const queries = await this.expandQueries(role, keywords, profile.location, config.model ?? undefined);
-    const model = `scrapers (${selectedPortals.join(', ')}) + IA ${config.model ?? 'llama-3.3-70b-versatile'}`;
+    const model = `scrape (${selectedPortals.join(', ')}) + IA ${this.aiService.resolveModel(config.model)}`;
     const prompt = `Queries generadas por IA:\n${queries.map((q) => `- ${q}`).join('\n')}\nUbicación: ${location}`;
 
     this.logger.log(`Scan iniciado para user ${userId} · portales: ${selectedPortals.join(', ')}`);
@@ -371,10 +385,10 @@ export class JobsService {
     location: string | null | undefined,
     model: string | undefined,
   ): Promise<string[]> {
-    const base = `${role} ${keywords}`.trim();
+    const base = buildBaseQuery(role, keywords);
     try {
       const response = await this.aiService.chat({
-        model: model || 'llama-3.3-70b-versatile',
+        model,
         system:
           'Genera consultas de búsqueda de empleo de TI en español, cortas y específicas. IMPORTANTE: NO incluyas ciudades, departamentos ni países (la ubicación ya se filtra aparte). Solo rol + stack, máximo 4 palabras. Ejemplos: "desarrollador junior angular", "backend node typescript". Responde SOLO con un JSON array de 3 a 4 strings. Sin markdown, sin explicaciones.',
         message: `Rol: ${role}\nSkills/Keywords: ${keywords}\n\nGenera consultas que den buenos resultados en portales colombianos (Computrabajo, El Empleo).`,
@@ -383,8 +397,8 @@ export class JobsService {
       const extras = [...new Set(parsed)]
         .map((q) => q.trim())
         .filter((q) => q.length >= 3 && q.length <= 60)
-        .slice(0, 4);
-      const queries = [base, ...extras.filter((q) => q.toLowerCase() !== base.toLowerCase())];
+        .slice(0, 5);
+      const queries = mergeQueries(base, extras);
       this.logger.log(`Queries: ${queries.join(' | ')}`);
       return queries;
     } catch (error) {
@@ -426,7 +440,7 @@ export class JobsService {
 
     try {
       const response = await this.aiService.chat({
-        model: 'llama-3.3-70b-versatile',
+        model: DEFAULT_MODEL,
         system:
           'Eres un reclutador. Evalúa afinidad entre un candidato y vacantes REALES usando la descripción completa. Reglas: matchPercent 0-100, donde 40+ significa "vale la pena postularse"; valora stack similar, funciones y rol afín sin exigir coincidencia exacta; penaliza (-10) las vacantes no remotas en una ciudad distinta a la del candidato; penaliza (-10) salarios publicados claramente inferiores al deseado (1 USD ≈ 4100 COP). Sé generoso con candidatos junior con stack amplio. Responde SOLO con un JSON array de objetos {index, matchPercent, matchReason}. index empieza en 1. Sin markdown.',
         message: `CANDIDATO:

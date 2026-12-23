@@ -1,11 +1,12 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { join } from 'path';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { WorkersModule } from '../modules/workers/worker.module';
 import { AiModule } from '../modules/ai/ai.module';
 import { AuthModule } from '../modules/auth/auth.module';
 import { ProfilesModule } from '../modules/profiles/profiles.module';
@@ -16,10 +17,28 @@ import { WorkerScheduler } from '../modules/worker-configs/worker.scheduler';
 import { WorkerConfig } from '../modules/worker-configs/entities/worker-config.entity';
 import { NotificationService } from '../common/utils/notification.service';
 import { NtfyChatService } from '../common/utils/ntfy-chat.service';
+import { EmploymentChatService } from '../common/utils/employment-chat.service';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ envFilePath: join(__dirname, '..', '..', '.env'), isGlobal: true }),
+    /**
+     * Cota global de peticiones. No es un límite estricto de seguridad, es una
+     * red que evita que un bucle de runaway queme la cuota de la API de Groq.
+     * Los endpoints sensibles (login/register) llevan además su propio límite
+     * más bajo, declarado en su controller con @Throttle.
+     */
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => [
+        {
+          // El nombre importa: los @Throttle de los controllers lo referencian.
+          name: 'auth',
+          ttl: 60_000,
+          limit: Number(config.get<string>('THROTTLE_LIMIT_PER_MIN', '120')),
+        },
+      ],
+    }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
@@ -50,11 +69,19 @@ import { NtfyChatService } from '../common/utils/ntfy-chat.service';
     WorkerConfigsModule,
     JobsModule,
     ApplicationsModule,
-    WorkersModule,
     AiModule,
     TypeOrmModule.forFeature([WorkerConfig]),
   ],
   controllers: [AppController],
-  providers: [AppService, WorkerScheduler, NotificationService, NtfyChatService],
+  providers: [
+    AppService,
+    WorkerScheduler,
+    NotificationService,
+    EmploymentChatService,
+    NtfyChatService,
+    // Guard global: se aplica a todos los endpoints sin tener que acordarse de
+    // ponerlo uno por uno, que es como se suelen olvidar los huecos.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  ],
 })
 export class AppModule {}

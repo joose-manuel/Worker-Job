@@ -2,6 +2,7 @@ import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
+import { requireJwtSecret } from '../config/jwt-secret';
 
 export interface AuthRequest extends Request {
   user: { sub: number; email: string };
@@ -23,7 +24,7 @@ export class JwtAuthGuard implements CanActivate {
     }
     try {
       request.user = await this.jwtService.verifyAsync(token, {
-        secret: this.config.get<string>('JWT_SECRET', 'dev-secret-change-me'),
+        secret: this.config.get<string>('JWT_SECRET') ?? requireJwtSecret(),
       });
     } catch {
       throw new UnauthorizedException('Token inválido');

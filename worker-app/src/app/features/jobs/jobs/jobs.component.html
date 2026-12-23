@@ -1,0 +1,171 @@
+﻿<div class="page">
+  <div class="flex-between mb page-head">
+    <div>
+      <h1 class="mono">▸ {{ t.title }} <span class="dim">({{ jobs.length }})</span></h1>
+      <p class="dim">{{ t.subtitle }}</p>
+    </div>
+    <button class="btn btn-primary" (click)="scan()" [disabled]="scanning">
+      {{ scanning ? t.scanning : t.scan }}
+    </button>
+  </div>
+
+  <div class="terminal mb" *ngIf="scanning">
+    <span class="prompt">$</span> {{ scanStatusLabel || t.searching }}<span class="cursor">▌</span>
+    <div class="dim mono" *ngIf="runId">// run #{{ runId }} · puedes seguir usando la app, el escaneo sigue solo</div>
+  </div>
+
+  <div class="terminal mb error-terminal" *ngIf="loadError">
+    <span class="prompt">$</span> error al cargar empleos: {{ loadError }}
+    <button class="btn btn-sm mt" (click)="load()">{{ t.retry }}</button>
+  </div>
+
+  <div class="terminal mb error-terminal" *ngIf="scanError">
+    <span class="prompt">$</span> {{ t.scanError }}<br>{{ scanError }}
+  </div>
+
+  <div class="terminal mb error-terminal" *ngIf="checkError">
+    <span class="prompt">$</span> {{ checkError }}
+  </div>
+
+  <details class="debug-panel mb" *ngIf="debug">
+    <summary class="mono dim">{{ dbg.summary }}</summary>
+    <div class="terminal debug-terminal">
+      <div class="mono label-debug">{{ dbg.promptLabel }}</div>
+      <pre>{{ debug.prompt }}</pre>
+      <div class="mono label-debug">{{ dbg.rawLabel }}</div>
+      <pre *ngIf="debug.rawResponse !== null">{{ debug.rawResponse }}</pre>
+      <p class="dim mono" *ngIf="debug.rawResponse === null">{{ dbg.noResponse }}</p>
+      <div class="mono label-debug">{{ dbg.portalsLabel }}</div>
+      <div class="portal-status" *ngFor="let p of debug.portals ?? []">
+        <span [ngClass]="p.ok ? 'status-ok' : 'status-fail'">{{ p.ok ? dbg.ok : dbg.fail }}</span>
+        {{ p.name }} — <span *ngIf="p.ok">ok ({{ p.count }} vacantes)</span><span *ngIf="!p.ok">error: {{ p.error }}</span>
+      </div>
+      <div class="dim mono">{{ dbg.modelPrefix }} {{ debug.model }}</div>
+    </div>
+  </details>
+
+  <p class="dim mono" *ngIf="jobs.length === 0 && !scanning">
+    {{ t.noResults }}
+  </p>
+
+  <button class="btn btn-sm filters-toggle" *ngIf="jobs.length > 0" type="button" (click)="filtersOpen = !filtersOpen">
+    {{ filtersOpen ? t.hideFilters : t.showFilters }}
+  </button>
+
+  <div class="filters-wrap" [class.open]="filtersOpen">
+  <div class="filters" *ngIf="jobs.length > 0">
+    <input class="input" [(ngModel)]="pendingFilters.text" [placeholder]="f.searchPlaceholder" />
+    <select class="input" [(ngModel)]="pendingFilters.status">
+      <option value="">{{ f.statusAll }}</option>
+      <option value="found">{{ statusOptions.notApplied }}</option>
+      <option value="applied">{{ statusOptions.applied }}</option>
+      <option value="interview">{{ statusOptions.interview }}</option>
+      <option value="rejected">{{ statusOptions.rejected }}</option>
+      <option value="accepted">{{ statusOptions.accepted }}</option>
+    </select>
+    <select class="input" [(ngModel)]="pendingFilters.source">
+      <option *ngFor="let o of sourceOptions" [value]="o.value">{{ o.label }}</option>
+    </select>
+    <select class="input" [(ngModel)]="pendingFilters.dateAge">
+      <option *ngFor="let o of dateAgeOptions" [value]="o.value">{{ o.label }}</option>
+    </select>
+    <button class="btn btn-primary btn-search" (click)="applyFilters()">{{ t.search }}</button>
+  </div>
+
+  <div class="filters" *ngIf="jobs.length > 0">
+    <select class="input" [(ngModel)]="pendingFilters.match">
+      <option *ngFor="let o of matchOptions" [value]="o.value">{{ o.label }}</option>
+    </select>
+    <select class="input" [(ngModel)]="pendingFilters.hasLink">
+      <option value="">{{ f.linkAll }}</option>
+      <option value="yes">{{ f.linkYes }}</option>
+      <option value="no">{{ f.linkNo }}</option>
+    </select>
+    <select class="input" [(ngModel)]="pendingFilters.sortBy">
+      <option *ngFor="let o of sortOptions" [value]="o.value">{{ o.label }}</option>
+    </select>
+    <select class="input" [(ngModel)]="pageSize" (ngModelChange)="goToPage(1)">
+      <option *ngFor="let o of pageSizeOptions" [value]="o.value">{{ o.label }}</option>
+    </select>
+  </div>
+  </div>
+
+  <p class="dim mono" *ngIf="jobs.length > 0 && filteredJobs.length === 0">
+    {{ t.noFilterResults }}
+  </p>
+
+  <div class="grid jobs-grid">
+    <div class="card job-card" *ngFor="let job of pageJobs">
+      <div class="card-head">
+        <div class="badges">
+          <span class="badge badge-new" *ngIf="isNew(job)" [title]="'traído en el último escaneo (' + (job.lastSeenAt | date: t.lastSeenFormat) + ')'">{{ t.newBadge }}</span>
+          <span class="badge score" *ngIf="job.matchPercent" [ngClass]="matchClass(job)">{{ t.matchPrefix }} {{ job.matchPercent }}%</span>
+          <span class="badge badge-secondary">{{ sourceLabel(job) }}</span>
+          <span class="badge" [ngClass]="statusBadge(job).class">{{ statusBadge(job).label }}</span>
+        </div>
+        <div class="actions">
+          <button
+            class="btn btn-sm heart"
+            [class.saved]="isSaved(job)"
+            (click)="toggleSave(job)"
+            [title]="isSaved(job) ? 'quitar de postulaciones' : 'guardar en postulaciones'"
+          >
+            <span class="heart-icon">{{ isSaved(job) ? '♥' : '♡' }}</span>
+            <span>{{ isSaved(job) ? card.saved : card.save }}</span>
+          </button>
+          <button class="btn btn-danger btn-sm" (click)="remove(job.id)" [title]="t.removeTitle">✕</button>
+        </div>
+      </div>
+
+      <div class="match-bar" *ngIf="job.matchPercent">
+        <div class="match-fill" [style.width.%]="job.matchPercent"></div>
+      </div>
+
+      <h3 class="mono title">
+        <button type="button" class="title-link" *ngIf="job.url" (click)="openOffer(job)" [disabled]="openCountdown > 0 || openingId !== null">
+          {{ job.title }}
+        </button>
+        <span *ngIf="!job.url">{{ job.title }}</span>
+      </h3>
+
+      <div class="meta">
+        <span class="company">{{ job.company || t.companyFallback }}</span>
+        <span class="loc" *ngIf="job.location">⌖ {{ job.location }}</span>
+      </div>
+
+      <p class="desc" *ngIf="job.description && previewJob !== job" [title]="job.description">{{ job.description }}</p>
+      <p class="mono reason" *ngIf="job.matchReason">// {{ job.matchReason }}</p>
+
+      <div class="preview" *ngIf="previewJob === job">
+        <div class="mono label-debug">{{ t.previewTitle }}</div>
+        <p class="preview-desc">{{ job.description || t.noDescription }}</p>
+        <button class="btn btn-primary btn-sm" (click)="openOffer(job)" [disabled]="openCountdown > 0 || openingId !== null">
+          {{ openingId === job.id ? card.verifying : card.applying }}
+        </button>
+      </div>
+
+      <div class="card-foot">
+        <span class="mono date">
+          {{ jobDateLabel(job) }} {{ jobDateValue(job) | date: t.dateFormat }} · {{ t.ago }} {{ daysSince(jobDateValue(job)) }} {{ t.days }}
+        </span>
+        <div class="actions">
+          <button class="btn btn-primary btn-sm" (click)="copyApplyLink(job)" [disabled]="copying === job.id || !(job.applyUrl || job.url)">
+            {{ copied[job.id] ? card.linkCopied : (copying === job.id ? card.copying : card.copyLink) }}
+          </button>
+          <button class="btn btn-sm" (click)="togglePreview(job)" [class.btn-primary]="previewJob === job" [title]="previewJob === job ? 'cerrar vista previa' : 'ver descripción completa'">
+            {{ previewJob === job ? card.viewClose : card.view }}
+          </button>
+          <button class="btn btn-secondary btn-sm" (click)="openOffer(job)" [disabled]="openCountdown > 0 || openingId !== null">
+            {{ openingId === job.id ? card.verifying : (openCountdown > 0 ? 'espera ' + openCountdown + 's' : card.openOffer) }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex-between pagination" *ngIf="filteredJobs.length > 0">
+    <button class="btn btn-sm" (click)="prevPage()" [disabled]="page <= 1">{{ tPrev }}</button>
+    <span class="dim mono">página {{ page }} / {{ totalPages }} · {{ filteredJobs.length }} empleos · mostrando {{ pageRange }} ({{ pageJobs.length }})</span>
+    <button class="btn btn-sm" (click)="nextPage()" [disabled]="page >= totalPages">{{ tNext }}</button>
+  </div>
+</div>
