@@ -1,0 +1,198 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "NEXO — Arquitectura Cloud 100% Gratuita (Multi-Proveedor)",
+    "locale": "es",
+    "output": ".archify/architecture-nexo-cloud-free-20261229-183500/nexo-cloud-free.html",
+    "quality_profile": "showcase",
+    "engineering_profile": "deployment-ownership"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "student",
+      "type": "external",
+      "icon": "person",
+      "label": "Estudiante / Admin",
+      "sublabel": "Navegador web",
+      "tag": "Cliente"
+    },
+    {
+      "id": "vercel",
+      "type": "frontend",
+      "icon": "frontend",
+      "label": "Vercel (Hobby Free)",
+      "sublabel": "Angular SPA · CDN global",
+      "tag": "Frontend",
+      "detail": "Sirve app/front con CI/CD automático desde GitHub y 100 GB/mes gratis. Reemplaza a AWS Amplify para evitar límite de 12 meses."
+    },
+    {
+      "id": "firebase_auth",
+      "type": "security",
+      "icon": "lock",
+      "label": "Firebase Auth (Spark)",
+      "sublabel": "Google OAuth · Email/Pass",
+      "tag": "Identidad",
+      "detail": "Capa gratuita permanente hasta 50,000 MAU. Emite ID Tokens JWT que Render valida antes de emitir sesión o crear usuario."
+    },
+    {
+      "id": "render_back",
+      "type": "backend",
+      "icon": "server",
+      "label": "Render (Free Tier)",
+      "sublabel": "NestJS API · Materias/Admin",
+      "tag": "Backend",
+      "detail": "Ejecuta app/back (Node 22, 512 MB RAM). Centraliza Auth, Materias, Chats, Orquestador y proxy autenticado hacia Go."
+    },
+    {
+      "id": "cloudrun_harness",
+      "type": "backend",
+      "icon": "bot",
+      "label": "Cloud Run · Arnés Go",
+      "sublabel": "Agentes · RAG · NDJSON",
+      "tag": "Harness",
+      "detail": "Ejecuta app/agent-harness en Go. Arranque <50 ms, scale-to-zero y 2M peticiones/mes gratis en Google Cloud Run."
+    },
+    {
+      "id": "cloudrun_embed",
+      "type": "cloud",
+      "icon": "brain",
+      "label": "Cloud Run · Embedder",
+      "sublabel": "Python FastAPI + all-minilm",
+      "tag": "Embeddings",
+      "detail": "Microservicio Python con fastembed (ONNX, 384d, ~350 MB RAM). Expone /v1/embeddings compatible con EMBED_BASE_URL de Go."
+    },
+    {
+      "id": "supabase",
+      "type": "database",
+      "icon": "database",
+      "label": "Supabase (Free)",
+      "sublabel": "PostgreSQL + pgvector · Storage",
+      "tag": "Datos",
+      "detail": "500 MB PostgreSQL con extensión pgvector (índice HNSW) + 1 GB Storage para PDFs de materias sin costo."
+    },
+    {
+      "id": "llm_providers",
+      "type": "external",
+      "icon": "ai",
+      "label": "Groq / Gemini / BYOK",
+      "sublabel": "APIs LLM Free o clave propia",
+      "tag": "LLMs",
+      "detail": "Inferencia externa gratuita (Groq/Gemini Free Tier) o llaves BYOK cifradas por usuario para no gastar RAM en la nube."
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Edge & Identidad (Gratis permanente)",
+      "wraps": ["vercel", "firebase_auth"]
+    },
+    {
+      "kind": "region",
+      "label": "Google Cloud Run (2M req/mes gratis)",
+      "wraps": ["cloudrun_harness", "cloudrun_embed"]
+    },
+    {
+      "kind": "security-group",
+      "label": "Core API & Persistencia (Free Tier)",
+      "wraps": ["render_back", "supabase"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "client_to_vercel",
+      "from": "student",
+      "to": "vercel",
+      "label": "HTTPS · Carga SPA",
+      "variant": "emphasis"
+    },
+    {
+      "id": "client_to_firebase",
+      "from": "student",
+      "to": "firebase_auth",
+      "label": "Google OAuth / Login",
+      "variant": "security"
+    },
+    {
+      "id": "vercel_to_render",
+      "from": "vercel",
+      "to": "render_back",
+      "label": "REST + JWT / SSE",
+      "variant": "emphasis"
+    },
+    {
+      "id": "render_verify_firebase",
+      "from": "render_back",
+      "to": "firebase_auth",
+      "label": "Verifica ID Token",
+      "variant": "security"
+    },
+    {
+      "id": "render_to_supabase",
+      "from": "render_back",
+      "to": "supabase",
+      "label": "TLS 5432 · TypeORM",
+      "variant": "emphasis"
+    },
+    {
+      "id": "render_to_harness",
+      "from": "render_back",
+      "to": "cloudrun_harness",
+      "label": "HTTPS + HARNESS_API_KEY",
+      "variant": "emphasis"
+    },
+    {
+      "id": "harness_to_embed",
+      "from": "cloudrun_harness",
+      "to": "cloudrun_embed",
+      "label": "POST /v1/embeddings",
+      "variant": "emphasis"
+    },
+    {
+      "id": "harness_to_supabase",
+      "from": "cloudrun_harness",
+      "to": "supabase",
+      "label": "pgvector HNSW + PDFs",
+      "variant": "emphasis"
+    },
+    {
+      "id": "harness_to_llm",
+      "from": "cloudrun_harness",
+      "to": "llm_providers",
+      "label": "HTTPS · BYOK / Free",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Por qué esta mezcla (y no Amplify)",
+      "items": [
+        "Vercel + Firebase Auth + Render + Cloud Run + Supabase tienen capa gratuita permanente sin vencimiento.",
+        "AWS Amplify solo ofrece 12 meses de Free Tier y requiere tarjeta AWS; Vercel da mejor soporte nativo para Angular.",
+        "Firebase Auth resuelve Google Sign-In y recuperación de clave sin mantener OAuth ni SMTP propio."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Embedding all-minilm en Cloud Run (Python)",
+      "items": [
+        "Usa Python (FastAPI + fastembed con ONNX Runtime) en lugar de PyTorch o CGO en Go: pesa ~350 MB y arranca en ~2 s.",
+        "Expone /v1/embeddings formato OpenAI: Go solo cambia EMBED_BASE_URL sin tocar código.",
+        "Alternativa sin servidor: Cloudflare Workers AI (@cf/baai/bge-small-en-v1.5, 384d) también gratis."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Límites gratis a tener en cuenta",
+      "items": [
+        "Render Free duerme tras 15 min sin tráfico (cold start ~30 s); Go en Cloud Run despierta en <1 s.",
+        "Supabase Free incluye 500 MB en Postgres y 1 GB de Storage; comprime o limpia chunks antiguos.",
+        "Cloud Run exige tarjeta para verificar cuenta, pero con máx. 1 instancia y dentro de 2M req/mes el costo es $0."
+      ]
+    }
+  ]
+}

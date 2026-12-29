@@ -1,0 +1,161 @@
+<div class="wlc-page">
+  <div class="wlc-aurora" aria-hidden="true"></div>
+  <ui-pixel-dev-bg [opacityScale]="1" />
+
+  <div class="wlc-wrap">
+    <!-- Top bar -->
+    <header class="wlc-top">
+      <div class="wlc-brand">
+        <img src="nexo-icon-dark.png" alt="NEXO" class="wlc-logo" />
+        <span class="wlc-brand-txt">NEXO<span class="slash">//</span></span>
+        <ui-badge label="ACADEMIC & CAREER OS" tone="green" [pulse]="true" />
+      </div>
+
+      <div class="wlc-profiles">
+        <button
+          type="button"
+          *ngFor="let p of academic.profiles()"
+          class="wlc-prof-pill"
+          [class.active]="academic.activeProfile().id === p.id"
+          (click)="selectProfile(p.id)"
+        >
+          <span class="wlc-prof-ini">{{ p.initials }}</span>
+          <span>{{ p.university }}</span>
+        </button>
+        <button type="button" class="wlc-reset-btn" (click)="resetDemo()" title="Restaurar datos demo">
+          <i class="pi pi-refresh"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Asymmetric Hero -->
+    <section class="wlc-hero">
+      <div class="wlc-hero-copy">
+        <span class="wlc-eyebrow">
+          <span class="ey-dot"></span>
+          <span>Hola, {{ academic.activeProfile().name }}</span>
+        </span>
+
+        <h1 class="wlc-headline">
+          Domina tus materias.<br />
+          <span class="wlc-grad">Acelera tu carrera.</span>
+        </h1>
+
+        <p class="wlc-lead">
+          Estudia con un tutor RAG que cita tus propios PDFs, orquesta agentes en Go
+          y conecta tus avances con las mejores oportunidades de empleo en un solo workspace.
+        </p>
+
+        <div class="wlc-cta-row">
+          <a routerLink="/dashboard" class="wlc-cta-link">
+            <ui-button variant="primary" size="lg">Abrir Dashboard →</ui-button>
+          </a>
+          <a routerLink="/chat" class="wlc-cta-link">
+            <ui-button variant="secondary" size="lg">Chat con Tutor IA</ui-button>
+          </a>
+          <ui-button variant="ghost" size="lg" (clicked)="openAddSubject()">+ Nueva materia</ui-button>
+        </div>
+
+        <div class="wlc-trust">
+          <span><i class="pi pi-check"></i> Citas por página</span>
+          <span><i class="pi pi-check"></i> Escala {{ academic.activeProfile().defaultMax }} {{ academic.activeProfile().defaultUnit }}</span>
+          <span><i class="pi pi-check"></i> Multi-agente &amp; BYOK</span>
+        </div>
+      </div>
+
+      <!-- Live Interactive Preview Card -->
+      <aside class="wlc-preview">
+        <div class="pv-glow"></div>
+        <div class="pv-head">
+          <div class="pv-mascot">
+            <img src="nexo-icon-dark.png" alt="Tutor NEXO" class="pv-robot" />
+          </div>
+          <div>
+            <div class="pv-title">Tu centro de mando está listo</div>
+            <div class="pv-sub">{{ academic.activeProfile().university }} · workspace activo</div>
+          </div>
+        </div>
+
+        <div class="pv-stats">
+          <div class="pv-stat">
+            <strong>{{ academic.subjects().length }}</strong>
+            <span>Materias</span>
+          </div>
+          <div class="pv-stat">
+            <strong>{{ academic.totalFiles() }}</strong>
+            <span>Fuentes RAG</span>
+          </div>
+          <div class="pv-stat is-green">
+            <strong>{{ academic.avgProgress() }}%</strong>
+            <span>Avance</span>
+          </div>
+        </div>
+
+        <div class="pv-chat-demo">
+          <div class="pv-msg-user">
+            <span>&gt;</span> Resume el capítulo 3 con citas
+          </div>
+          <div class="pv-msg-tool">
+            <span class="pv-ok">✓</span>
+            <span>rag_search</span>
+            <small>4 chunks · 38ms</small>
+          </div>
+          <div class="pv-msg-ai">
+            Listo. Encontré los conceptos clave y las fórmulas evaluables en la rúbrica.
+            <span class="pv-cite">[Guia_U3.pdf · p.12]</span>
+          </div>
+        </div>
+
+        <div class="pv-prompts">
+          <a *ngFor="let qp of quickPrompts" routerLink="/chat" class="pv-prompt-chip">
+            <i class="pi pi-sparkles"></i>
+            <span>{{ qp }}</span>
+          </a>
+        </div>
+      </aside>
+    </section>
+
+    <!-- 3 Value Pillars Bento -->
+    <section class="wlc-pillars">
+      <a
+        *ngFor="let item of pillars"
+        [routerLink]="item.route"
+        class="wlc-pillar"
+        [class]="'wlc-pillar accent-' + item.accent"
+      >
+        <div class="pil-top">
+          <span class="pil-icon"><i [class]="item.icon"></i></span>
+          <span class="pil-num">{{ item.num }}</span>
+        </div>
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.desc }}</p>
+        <span class="pil-go">Explorar <i class="pi pi-arrow-right"></i></span>
+      </a>
+    </section>
+
+    <!-- Quick Subject Strip -->
+    <section class="wlc-subjects" *ngIf="previewSubjects().length">
+      <div class="sub-head">
+        <h2>Tus materias activas</h2>
+        <a routerLink="/dashboard" class="sub-all">Ver todas en Dashboard →</a>
+      </div>
+
+      <div class="sub-grid">
+        <button
+          type="button"
+          *ngFor="let s of previewSubjects()"
+          class="sub-card"
+          (click)="openSubject(s.id)"
+        >
+          <span class="sub-bar" [style.background]="s.color"></span>
+          <app-agent-sprite [avatarId]="s.avatarId" [color]="s.color" [size]="32" />
+          <div class="sub-info">
+            <strong>{{ s.name }}</strong>
+            <span>{{ s.tasks.length }} tarea(s) · {{ s.files.length }} fuente(s)</span>
+          </div>
+          <i class="pi pi-chevron-right sub-arr"></i>
+        </button>
+      </div>
+    </section>
+  </div>
+</div>

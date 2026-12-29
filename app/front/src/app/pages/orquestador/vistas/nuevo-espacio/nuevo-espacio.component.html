@@ -1,0 +1,51 @@
+<div class="nm-page">
+  <div class="nm-center">
+    <div class="nm-top">
+      <div class="nm-top-left">
+        <span class="nm-icon-mark" [style.border-color]="datos.color"><i class="pi pi-sitemap" [style.color]="datos.color"></i></span>
+        <div class="nm-dots" aria-label="Progreso">
+          <button type="button" *ngFor="let n of pasos" class="nm-dot" [class.active]="paso === n" [class.done]="paso > n" [style.background]="paso === n ? datos.color : null" [disabled]="n > alcance" [attr.aria-label]="'Paso ' + n" (click)="ir(n)"></button>
+        </div>
+      </div>
+      <a routerLink="/orquestador" class="nm-back"><i class="pi pi-arrow-left"></i><span>Volver</span></a>
+    </div>
+
+    <section class="nm-step" *ngIf="paso === 1">
+      <h1 class="nm-question">¿Cómo se llama tu espacio de trabajo?</h1>
+      <input type="text" class="nm-big-input" name="nombre" maxlength="60" autocomplete="off" autofocus placeholder="Tienda online" aria-label="Nombre del espacio" [(ngModel)]="datos.nombre" (keydown.enter)="ir(2)" />
+      <div class="nm-color-strip">
+        <span>Color</span>
+        <div class="nm-colors"><button type="button" *ngFor="let c of colores" class="nm-color-dot" [class.selected]="datos.color === c" [style.background]="c" [attr.aria-label]="'Color ' + c" (click)="datos.color = c"></button></div>
+      </div>
+    </section>
+
+    <section class="nm-step" *ngIf="paso === 2">
+      <h1 class="nm-question">¿Qué quieres construir en <span [style.color]="datos.color">{{ datos.nombre }}</span>?</h1>
+      <ui-textarea label="Objetivo" placeholder="Describe el resultado que esperas. El Supremo lo dividirá en tareas." [rows]="5" [maxLength]="2000" [(value)]="datos.objetivo" />
+      <div class="ideas"><button type="button" *ngFor="let e of ejemplos" (click)="datos.objetivo = e">{{ e }}</button></div>
+      <ui-input label="Carpeta o repositorio (opcional)" placeholder="D:\proyectos\tienda" helperText="Se usará cuando el puente esté conectado." [(value)]="datos.proyecto" />
+    </section>
+
+    <section class="nm-step" *ngIf="paso === 3">
+      <h1 class="nm-question">¿Cómo quieres que trabajen?</h1>
+      <div class="nm-cards tres">
+        <button type="button" class="nm-card" *ngFor="let m of modos" [class.selected]="datos.modo === m.id" [attr.aria-pressed]="datos.modo === m.id" (click)="datos.modo = m.id">
+          <div class="nm-card-head"><i [class]="m.icon"></i><span class="nm-check" *ngIf="datos.modo === m.id"><i class="pi pi-check"></i></span></div>
+          <h3>{{ m.label }}</h3><p>{{ m.ayuda }}</p>
+        </button>
+      </div>
+      <h2 class="sub">Equipo <span>{{ datos.equipo.length ? 'El Supremo creará los que falten' : 'Sin elegir: lo arma el Supremo' }}</span></h2>
+      <div class="equipo">
+        <button type="button" *ngFor="let a of store.agentes()" [class.on]="datos.equipo.includes(a.id)" [style.--c]="a.color" [attr.aria-pressed]="datos.equipo.includes(a.id)" (click)="alternarAgente(a.id)">
+          <app-agent-sprite [avatarId]="a.avatar" [color]="a.color" [size]="32" /><span>{{ a.nombre }}</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="nm-actions">
+      <button type="button" class="nm-btn-ghost" *ngIf="paso > 1" (click)="paso = paso - 1"><i class="pi pi-arrow-left"></i><span>Atrás</span></button>
+      <button type="button" class="nm-btn-primary" *ngIf="paso < 3" [disabled]="alcance <= paso" (click)="ir(paso + 1)"><span>Continuar</span><i class="pi pi-arrow-right"></i></button>
+      <button type="button" class="nm-btn-primary" *ngIf="paso === 3" (click)="crear()"><i class="pi pi-check"></i><span>Crear espacio</span></button>
+    </div>
+  </div>
+</div>

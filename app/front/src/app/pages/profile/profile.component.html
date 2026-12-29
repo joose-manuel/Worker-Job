@@ -1,0 +1,84 @@
+﻿<div class="page">
+  <div class="flex-between mb page-head">
+    <h1 class="mono">▸ {{ t.title }}</h1>
+    <span *ngIf="saved" class="badge badge-neon">{{ t.savedBadge }}</span>
+  </div>
+
+  <div class="card mb" style="border-color: var(--cyan)">
+    <h3 class="mono mb"># {{ t.cvSection }} <span class="badge badge-cyan">{{ t.cvHelp }}</span></h3>
+    <div class="terminal mb" *ngIf="profile.cvOriginalName">
+      <span class="prompt">$</span> {{ t.cvLoaded }} {{ profile.cvOriginalName }}
+    </div>
+    <div class="flex cv-actions">
+      <input type="file" accept="application/pdf" (change)="onFileSelected($event)" #fileInput style="display:none" />
+      <button class="btn" (click)="fileInput.click()">📎 {{ t.selectPdf }}</button>
+      <button class="btn btn-primary" (click)="uploadCv()" [disabled]="!selectedFile || uploading">
+        {{ uploading ? t.readingCv : t.uploadAnalyze }}
+      </button>
+    </div>
+    <p class="dim mono small mt" *ngIf="uploadError" style="color: var(--red)">{{ uploadError }}</p>
+  </div>
+
+  <p class="dim mono small mb">{{ t.requiredHint }}</p>
+
+  <div class="grid profile-grid">
+    <div class="card">
+      <h3 class="mono mb"># {{ t.personalSection }}</h3>
+      <div class="grid">
+        <div>
+          <label class="label">{{ t.summary }}</label>
+          <textarea class="input" rows="3" [(ngModel)]="profile.summary" [placeholder]="t.summaryPlaceholder"></textarea>
+        </div>
+        <div>
+          <label class="label">{{ t.skills }}</label>
+          <input class="input" [ngModel]="skillsText" (ngModelChange)="skillsText = $event; syncSkills()" [placeholder]="t.skillsPlaceholder" />
+        </div>
+        <div>
+          <label class="label">{{ t.location }}</label>
+          <input class="input" [(ngModel)]="profile.location" [placeholder]="t.locationPlaceholder" />
+        </div>
+        <div>
+          <label class="label">{{ t.phone }}</label>
+          <input class="input" [(ngModel)]="profile.phone" />
+        </div>
+        <div>
+          <label class="label">{{ t.experience }}</label>
+          <textarea class="input" rows="3" [(ngModel)]="profile.experience"></textarea>
+        </div>
+        <div>
+          <label class="label">{{ t.education }}</label>
+          <textarea class="input" rows="2" [(ngModel)]="profile.education"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="mono mb"># {{ t.searchSection }}</h3>
+      <div class="grid">
+        <div>
+          <label class="label">{{ t.desiredRole }}</label>
+          <input class="input" [(ngModel)]="profile.desiredRole" [placeholder]="t.desiredRolePlaceholder" />
+        </div>
+        <div>
+          <label class="label">{{ t.desiredSalary }}</label>
+          <input class="input" type="number" [(ngModel)]="profile.desiredSalary" />
+        </div>
+        <div>
+          <label class="label">{{ t.modality }}</label>
+          <select class="input" [(ngModel)]="profile.modality">
+            <option *ngFor="let o of modalityOptions" [value]="o.value">{{ o.label }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="terminal mt" *ngIf="missingRequired().length">
+        <span class="prompt">$</span> {{ t.missingRequired }}<br>
+        <span *ngFor="let f of missingRequired()">  - {{ f }}<br></span>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-primary mt" (click)="save()" [disabled]="saving">
+    {{ saving ? t.saving : t.saveProfile }}
+  </button>
+</div>

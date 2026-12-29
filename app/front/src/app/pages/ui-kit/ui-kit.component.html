@@ -1,0 +1,122 @@
+<div class="uk-page">
+  <header class="uk-header">
+    <div>
+      <h1 class="uk-title">UI KIT // COMPONENTES REUTILIZABLES</h1>
+      <p class="uk-sub">Todos los componentes con tipografía global Geist Pixel, PrimeNG y carpetas const / interface / service.</p>
+    </div>
+    <ui-button variant="primary" (clicked)="triggerToast('Tokens listos', 'Estilos globales con Geist Pixel activos.', 'green')">
+      Probar Toast
+    </ui-button>
+  </header>
+
+  <!-- KPI Strip -->
+  <section class="uk-grid-4">
+    <ui-kpi-card label="Tokens Hoy" value="18,420" tag="+14%" sublabel="modelo: gemini-2.5-flash" tone="green" />
+    <ui-kpi-card label="Cuota BYOK" value="34.2%" tag="OK" [progressPct]="34.2" tone="green" />
+    <ui-kpi-card label="Chunks Indexados" value="1,284" tag="pgvector" sublabel="ollama/all-minilm (384d)" tone="cyan" />
+    <ui-kpi-card label="Latencia Go p95" value="42 ms" tag="HNSW" sublabel="top-k=5 · score 0.91" tone="violet" />
+  </section>
+
+  <!-- Inputs universales + Controles RAG -->
+  <section class="uk-grid-2">
+    <ui-card title="UI-INPUT UNIVERSAL (@Input type)" tag="ui-input.component.ts">
+      <ui-input type="search" label="Búsqueda (type='search')" placeholder="Buscar materias, chunks o memorias..." shortcut="⌘K" [(value)]="searchText" />
+      <ui-input type="password" label="API Key BYOK (type='password')" prefix="KEY" [showPasswordToggle]="true" [(value)]="apiKey" />
+      <div class="uk-grid-2">
+        <ui-input type="email" label="Correo (type='email')" [(value)]="userEmail" />
+        <ui-input type="color" label="Color de materia (type='color')" [(value)]="accentColor" />
+      </div>
+      <div class="uk-grid-2">
+        <ui-input type="number" label="Max Tokens (type='number')" [(value)]="maxTokens" />
+        <ui-input type="date" label="Entrega (type='date')" [(value)]="dueDate" />
+      </div>
+      <div class="uk-grid-2">
+        <ui-select label="Proveedor LLM" [options]="providers" [(value)]="provider" />
+        <ui-input type="text" label="Validación (state='warn')" value="Límite alcanzado (98%)" [readonly]="true" state="warn" />
+      </div>
+    </ui-card>
+
+    <ui-card title="CONTROLES RAG & DROPZONE" tag="ui-slider / ui-toggle / ui-dropzone">
+      <div class="uk-grid-2">
+        <ui-slider label="Temperatura" [min]="0" [max]="1" [step]="0.05" [decimals]="2" accent="green" [(value)]="temperature" />
+        <ui-slider label="Top-K Chunks" [min]="1" [max]="12" [step]="1" accent="cyan" [(value)]="topK" />
+      </div>
+      <div class="uk-grid-2">
+        <ui-toggle label="Guardrails APA" accent="green" [(checked)]="guardrails" />
+        <ui-toggle label="Streaming NDJSON" accent="cyan" [(checked)]="streaming" />
+      </div>
+      <ui-textarea label="System Prompt del Agente" [rows]="3" [(value)]="systemPrompt" />
+      <ui-dropzone (filesSelected)="onFiles($event)" />
+    </ui-card>
+  </section>
+
+  <!-- Botones, Badges & Progreso -->
+  <section class="uk-grid-2">
+    <ui-card title="BOTONES & BADGES" tag="ui-button / ui-badge">
+      <div class="uk-wrap">
+        <ui-button variant="primary" (clicked)="triggerToast('Primary', 'Botón primario pulsado.', 'green')">Primary Terminal</ui-button>
+        <ui-button variant="secondary">Secondary</ui-button>
+        <ui-button variant="tool" (clicked)="triggerToast('MCP Tool', 'Tool invocada.', 'cyan')">MCP Tool</ui-button>
+        <ui-button variant="danger" (clicked)="triggerToast('Revocado', 'Acción de peligro.', 'red')">Revocar Key</ui-button>
+        <ui-button variant="ghost" [loading]="true">Cargando</ui-button>
+      </div>
+      <div class="uk-wrap">
+        <ui-badge label="INDEXED" tone="green" />
+        <ui-badge label="STREAMING" tone="cyan" [pulse]="true" />
+        <ui-badge label="QUOTA 85%" tone="amber" />
+        <ui-badge label="SWARM NODE" tone="violet" />
+        <ui-badge label="ERROR" tone="red" />
+      </div>
+      <ui-progress-bar label="Bases de Datos (428 chunks)" [value]="96" tone="green" />
+      <ui-progress-bar label="Proyecto de Grado (512 chunks)" [value]="92" tone="cyan" />
+      <ui-progress-bar label="Arquitectura (344 chunks)" [value]="89" tone="amber" />
+    </ui-card>
+
+    <ui-card title="AGENTES & SWARM TIMELINE" tag="ui-agent-card / ui-swarm-timeline">
+      <div class="uk-grid-2">
+        <ui-agent-card name="Tutora IA" role="Orquestadora · RAG" sprite="tutor" tone="green" />
+        <ui-agent-card name="Investigador" role="pgvector · Chunks" tag="MCP" sprite="research" tone="cyan" />
+      </div>
+      <ui-swarm-timeline [steps]="sampleSteps" />
+    </ui-card>
+  </section>
+
+  <!-- Chat Message + Tool Call Card -->
+  <section class="uk-grid-2">
+    <ui-card title="TOOL CALL CARD" tag="ui-tool-call-card">
+      <ui-tool-call-card toolName="rag_retrieve" status="done" [durationMs]="39" [payload]="sampleToolPayload" [defaultOpen]="true" />
+      <ui-tool-call-card toolName="doc_engine.compile_pdf" status="running" [payload]="{ template: 'academic_apa7' }" />
+    </ui-card>
+
+    <ui-card title="CHAT MESSAGES" tag="ui-chat-message">
+      <ui-chat-message sender="user" content="Resume la normalización hasta 3FN." />
+      <ui-chat-message
+        sender="assistant"
+        agentName="TUTORA IA"
+        model="gemini-2.5-flash"
+        tone="green"
+        content="La 3FN exige cumplir 2FN y eliminar dependencias transitivas entre atributos no clave."
+        [citations]="['[Fase4_BD.pdf · p.12]', '[Rubrica_BD.pdf · s.3]']"
+        actionLabel="↓ Previsualizar PDF"
+        (actionClick)="triggerToast('PDF listo', 'entregable_bd.pdf compilado.', 'amber')"
+      />
+    </ui-card>
+  </section>
+
+  <!-- Vista previa del Arena de Partículas -->
+  <ui-pixel-arena [surge]="miniSurge" style="min-height: 240px;">
+    <div style="padding: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+      <div>
+        <div style="color: var(--accent-green-bright); font-size: 14px;">PIXEL ARENA PREVIEW</div>
+        <div style="color: var(--text-secondary); font-size: 11px;">Campo de partículas Bayer 4×4 reutilizable para el chat agéntico.</div>
+      </div>
+      <ui-button variant="primary" (clicked)="miniSurge = !miniSurge">
+        {{ miniSurge ? 'Detener SURGE' : 'Activar SURGE' }}
+      </ui-button>
+    </div>
+  </ui-pixel-arena>
+
+  <ng-container *ngIf="toast.state$ | async as t">
+    <ui-toast [visible]="t.visible" [title]="t.title" [message]="t.message" [tone]="t.tone" (dismissed)="toast.hide()" />
+  </ng-container>
+</div>

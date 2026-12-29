@@ -1,0 +1,141 @@
+<div class="st-page">
+  <div class="st-head">
+    <div>
+      <h1 class="st-title">Configuración</h1>
+      <p class="st-sub">Personaliza tu perfil académico, escala de notas, preferencias visuales y futuros agentes.</p>
+    </div>
+    <span class="st-toast" *ngIf="savedMsg">✓ {{ savedMsg }}</span>
+  </div>
+
+  <div class="st-grid">
+    <!-- 1. Perfil y Universidad -->
+    <section class="st-card">
+      <div class="st-card-head">
+        <i class="pi pi-user"></i>
+        <h2>Perfil y Universidad</h2>
+      </div>
+
+      <form class="st-form" (ngSubmit)="saveProfile()">
+        <label class="st-field">
+          <span>Nombre del estudiante</span>
+          <input class="st-input" [(ngModel)]="profileName" name="profileName" required />
+        </label>
+        <div class="st-row">
+          <label class="st-field">
+            <span>Universidad</span>
+            <input class="st-input" [(ngModel)]="university" name="university" />
+          </label>
+          <label class="st-field">
+            <span>Carrera</span>
+            <input class="st-input" [(ngModel)]="career" name="career" />
+          </label>
+        </div>
+        <div class="st-row3">
+          <label class="st-field">
+            <span>Nota máx.</span>
+            <input class="st-input" type="number" step="0.1" [(ngModel)]="defaultMax" name="defaultMax" />
+          </label>
+          <label class="st-field">
+            <span>Mín. aprobar</span>
+            <input class="st-input" type="number" step="0.1" [(ngModel)]="defaultPass" name="defaultPass" />
+          </label>
+          <label class="st-field">
+            <span>Unidad</span>
+            <input class="st-input" [(ngModel)]="defaultUnit" name="defaultUnit" />
+          </label>
+        </div>
+        <button type="submit" class="st-btn-primary">Guardar perfil</button>
+      </form>
+    </section>
+
+    <!-- 2. Preferencias del Agente Principal y Visual -->
+    <section class="st-card">
+      <div class="st-card-head">
+        <i class="pi pi-sliders-h"></i>
+        <h2>Agente Principal &amp; Experiencia</h2>
+      </div>
+
+      <form class="st-form" (ngSubmit)="savePreferences()">
+        <div class="st-row">
+          <label class="st-field">
+            <span>Nombre del Agente Principal</span>
+            <input class="st-input" [(ngModel)]="agentName" name="agentName" />
+          </label>
+          <label class="st-field">
+            <span>Estilo de respuesta</span>
+            <select class="st-input" [(ngModel)]="agentTone" name="agentTone">
+              <option value="academico">Académico (detallado)</option>
+              <option value="directo">Directo (conciso)</option>
+              <option value="socratico">Socrático (guiado)</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="st-toggle">
+          <input type="checkbox" [(ngModel)]="animationsEnabled" name="animationsEnabled" />
+          <div>
+            <strong>Partículas y animaciones pixel</strong>
+            <small>Activa el fondo animado en el chat y materias.</small>
+          </div>
+        </label>
+
+        <label class="st-toggle">
+          <input type="checkbox" [(ngModel)]="streamingEnabled" name="streamingEnabled" />
+          <div>
+            <strong>Efecto streaming en respuestas</strong>
+            <small>Muestra la respuesta letra por letra con cursor.</small>
+          </div>
+        </label>
+
+        <button type="submit" class="st-btn-primary">Guardar preferencias</button>
+      </form>
+    </section>
+
+    <!-- 3. Personajes -> Futuros Agentes -->
+    <section class="st-card st-span2">
+      <div class="st-card-head">
+        <i class="pi pi-users"></i>
+        <h2>Personajes (Futuros Agentes Especializados)</h2>
+        <span class="st-badge">Próximamente</span>
+      </div>
+      <p class="st-hint">
+        Hoy cada personaje representa el avatar visual de tus materias. En futuras versiones podrás asignarle herramientas y prompts independientes a cada uno.
+      </p>
+
+      <div class="st-agents-grid">
+        <div class="st-agent-tile" *ngFor="let a of avatars; let i = index">
+          <div class="st-agent-box">
+            <app-agent-sprite
+              [avatarId]="a.id"
+              [color]="i % 2 === 0 ? '#4ade80' : '#22d3ee'"
+              [active]="true"
+              [size]="40"
+            />
+          </div>
+          <div class="st-agent-info">
+            <div class="st-agent-name">{{ a.label }}</div>
+            <div class="st-agent-role">{{ a.role }}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Datos y respaldo -->
+    <section class="st-card st-span2">
+      <div class="st-card-head">
+        <i class="pi pi-database"></i>
+        <h2>Datos de la demo</h2>
+      </div>
+      <div class="st-data-actions">
+        <button type="button" class="st-btn-outline" (click)="exportJson()">
+          <i class="pi pi-copy"></i>
+          <span>Copiar materias en JSON</span>
+        </button>
+        <button type="button" class="st-btn-danger" (click)="resetDemo()">
+          <i class="pi pi-refresh"></i>
+          <span>Reiniciar datos iniciales</span>
+        </button>
+      </div>
+    </section>
+  </div>
+</div>

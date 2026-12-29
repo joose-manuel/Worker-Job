@@ -164,7 +164,7 @@ func detectAntigravity(ctx context.Context) protocol.ProviderStatus {
 	}
 
 	// Consultamos los modelos reales directamente a tu cuenta con `agy models`.
-	if out, err := runCmdStdout(ctx, 15*time.Second, path, "models"); err == nil {
+	if out, err := runCmdStdout(ctx, 20*time.Second, path, "models"); err == nil {
 		for _, raw := range strings.Split(out, "\n") {
 			line := strings.TrimSpace(raw)
 			if line == "" || strings.HasPrefix(strings.ToLower(line), "fetching") {
@@ -173,7 +173,13 @@ func detectAntigravity(ctx context.Context) protocol.ProviderStatus {
 			// Formato de `agy models`: "<model-id>\t<Display Name>"
 			fields := strings.SplitN(line, "\t", 2)
 			id := strings.TrimSpace(fields[0])
-			if id != "" && !strings.Contains(id, " ") {
+			if id == "" {
+				continue
+			}
+			if parts := strings.Fields(id); len(parts) > 0 {
+				id = parts[0]
+			}
+			if id != "" && strings.Contains(id, "-") {
 				p.Models = append(p.Models, id)
 			}
 		}
@@ -420,8 +426,9 @@ func runCmdStdout(ctx context.Context, timeout time.Duration, binary string, arg
 	defer cancel()
 	cmd := exec.CommandContext(cctx, binary, args...)
 	procutil.HideWindow(cmd)
-	var out bytes.Buffer
+	var out, errBuf bytes.Buffer
 	cmd.Stdout = &out
+	cmd.Stderr = &errBuf
 	err := cmd.Run()
 	return strings.TrimSpace(out.String()), err
 }

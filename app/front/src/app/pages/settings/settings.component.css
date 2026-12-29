@@ -1,0 +1,169 @@
+.st-page {
+  padding: 28px 28px 44px;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.st-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.st-title {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.st-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.st-toast {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(74, 222, 128, 0.5);
+  color: var(--accent-green-bright);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.st-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.st-card {
+  background: var(--surface-glass-strong);
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.st-span2 { grid-column: span 2; }
+
+.st-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.st-card-head i { color: var(--accent-green-bright); font-size: 15px; }
+.st-card-head h2 { margin: 0; font-size: 15px; font-weight: 700; color: var(--text-primary); flex: 1; }
+
+.st-badge {
+  font-size: 10.5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(167, 139, 250, 0.14);
+  border: 1px solid rgba(167, 139, 250, 0.4);
+  color: #c4b5fd;
+  font-weight: 600;
+}
+
+.st-hint { margin: 0; font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; }
+
+.st-form { display: flex; flex-direction: column; gap: 12px; }
+.st-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.st-row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+.st-field { display: flex; flex-direction: column; gap: 5px; }
+.st-field span { font-size: 11.5px; color: var(--text-secondary); font-weight: 600; }
+
+.st-input {
+  width: 100%;
+  background: #080a09;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  padding: 8px 11px;
+  color: var(--text-primary);
+  font-size: 13px;
+  outline: none;
+}
+.st-input:focus { border-color: var(--accent-green-bright); }
+
+.st-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+}
+.st-toggle input { margin-top: 3px; accent-color: var(--accent-green); }
+.st-toggle strong { display: block; font-size: 13px; color: var(--text-primary); }
+.st-toggle small { font-size: 11.5px; color: var(--text-secondary); }
+
+.st-agents-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+.st-agent-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: rgba(8, 10, 9, 0.72);
+}
+.st-agent-box {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  border-radius: 10px;
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  background: #060807;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.st-agent-name { font-size: 13.5px; font-weight: 700; color: var(--text-primary); }
+.st-agent-role { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; line-height: 1.35; }
+
+.st-data-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.st-btn-primary {
+  align-self: flex-start;
+  background: var(--btn-primary-bg);
+  border: 1px solid var(--accent-green-bright);
+  border-radius: 999px;
+  color: var(--btn-primary-text);
+  padding: 8px 18px;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.st-btn-outline, .st-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+}
+.st-btn-outline { border: 1px solid var(--border-strong); color: var(--text-primary); }
+.st-btn-outline:hover { background: rgba(255, 255, 255, 0.08); }
+.st-btn-danger { border: 1px solid rgba(251, 113, 133, 0.45); color: #fb7185; }
+.st-btn-danger:hover { background: rgba(251, 113, 133, 0.14); }
+
+@media (max-width: 780px) {
+  .st-grid { grid-template-columns: 1fr; }
+  .st-span2 { grid-column: span 1; }
+  .st-row, .st-row3 { grid-template-columns: 1fr; }
+}

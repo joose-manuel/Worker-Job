@@ -1,0 +1,59 @@
+/* =========================================================================
+   CHATRAG // ACADEMIC DESIGN TOKENS
+   Global typography: Geist Pixel (fallback Pixelify Sans for full áéíóúñ)
+   ========================================================================= */
+:root {
+  /* Surfaces — unified deep dark base matching the Chat stage */
+  --bg-void: #0b0d0c;
+  --bg-surface: #111413;
+  --bg-elevated: #181c1a;
+  --surface-glass: rgba(13, 16, 15, 0.72);
+  --surface-glass-strong: rgba(17, 21, 19, 0.88);
+  --border-hairline: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(255, 255, 255, 0.28);
+  --border-glow: rgba(74, 222, 128, 0.55);
+
+  /* Text — high-contrast crisp whites for readability */
+  --text-primary: #ffffff;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+
+  /* Radii & Shadows */
+  --radius-card: 14px;
+  --radius-pill: 999px;
+  --shadow-elevated: 0 14px 36px rgba(0, 0, 0, 0.52);
+
+  /* Accents */
+  --accent-green: #22c55e;
+  --accent-green-bright: #4ade80;
+  /* Botón principal: texto blanco sobre verde oscuro (contraste 5:1; hover 7:1). */
+  --btn-primary-bg: #15803d;
+  --btn-primary-hover: #166534;
+  --btn-primary-border: #22c55e;
+  --btn-primary-text: #ffffff;
+  --accent-green-dim: #14532d;
+  --accent-cyan: #06b6d4;
+  --accent-amber: #f59e0b;
+  --accent-violet: #a78bfa;
+  --accent-danger: #ef4444;
+
+  /* Global Typography (Geist Pixel everywhere). Silkscreen se carga solo con los números. */
+  --font-pixel: 'Silkscreen', 'Geist Pixel', 'Pixelify Sans', 'Geist Mono', ui-monospace, monospace;
+  --font-mono: 'Silkscreen', 'Geist Pixel', 'Pixelify Sans', 'Geist Mono', ui-monospace, monospace;
+  --font-sans: 'Silkscreen', 'Geist Pixel', 'Pixelify Sans', 'Geist', system-ui, sans-serif;
+
+  /* Legacy aliases so existing pages keep working seamlessly */
+  --bg: var(--bg-void);
+  --bg-card: var(--bg-surface);
+  --bg-hover: var(--bg-elevated);
+  --border: var(--border-hairline);
+  --text: var(--text-primary);
+  --text-dim: var(--text-secondary);
+  --neon: var(--accent-green-bright);
+  --neon-dim: rgba(34, 197, 94, 0.14);
+  --cyan: var(--accent-cyan);
+  --red: var(--accent-danger);
+  --yellow: var(--accent-amber);
+  --mono: var(--font-pixel);
+  --sans: var(--font-pixel);
+}
