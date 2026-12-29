@@ -1,0 +1,53 @@
+<div
+  class="asc-window"
+  [class.is-phosphor]="tint === 'phosphor'"
+  [class.no-chrome]="!showChrome"
+  [class.is-text3d]="mode === 'text3d'"
+  [class.size-md]="size === 'md'"
+  [class.size-sm]="size === 'sm'"
+  [class.align-left]="align === 'left'"
+>
+  <div class="asc-titlebar" *ngIf="showChrome">
+    <div class="asc-cmd-title">
+      <span class="asc-prompt-ico">C:\&gt;</span>
+      <span class="asc-cmd-text">
+        {{ mode === 'text3d' ? 'ascii.live/' + text.toLowerCase() : 'Command Prompt - ' + activeMeta.command }}
+      </span>
+    </div>
+    <div class="asc-controls" *ngIf="showControls && mode === 'scene'">
+      <button
+        type="button"
+        class="asc-pill"
+        [class.active]="activeSceneId === 'auto'"
+        (click)="selectScene('auto')"
+      >
+        auto
+      </button>
+      <button
+        type="button"
+        *ngFor="let sc of scenes"
+        class="asc-pill"
+        [class.active]="activeSceneId === sc.id"
+        (click)="selectScene(sc.id)"
+      >
+        {{ sc.label }}
+      </button>
+      <button
+        type="button"
+        class="asc-pill"
+        (click)="togglePause()"
+        [title]="paused ? 'Reanudar animación ASCII' : 'Pausar animación ASCII'"
+      >
+        {{ paused ? '▶' : '⏸' }}
+      </button>
+    </div>
+  </div>
+
+  <div class="asc-body">
+    <pre #asciiPre class="asc-pre" [attr.aria-label]="mode === 'text3d' ? text : activeMeta.caption"></pre>
+    <div class="asc-cursor-row" *ngIf="showFooter" aria-hidden="true">
+      <span class="asc-block-cursor"></span>
+      <span class="asc-caption">{{ activeMeta.caption }}</span>
+    </div>
+  </div>
+</div>

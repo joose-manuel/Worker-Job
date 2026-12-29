@@ -1,0 +1,29 @@
+/* Base común de las vistas del orquestador (mismo lenguaje que Materia). */
+:host { display: block; }
+.v-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.v-title { margin: 0; font-size: 28px; font-weight: 700; color: var(--text-primary); }
+.v-desc { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: var(--text-secondary); }
+.v-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.v-label { margin: 26px 0 10px; font-size: 14px; font-weight: 500; color: var(--text-primary); }
+.pill {
+  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 15px; border-radius: var(--radius-pill);
+  border: 1.5px solid rgba(255, 255, 255, 0.22); background: var(--surface-glass-strong); color: var(--text-primary);
+  font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; text-decoration: none;
+}
+.pill:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.55); text-decoration: none; }
+.pill.on { color: var(--accent-green-bright); border-color: var(--accent-green-bright); background: rgba(74, 222, 128, 0.12); }
+.pill.pri { background: var(--btn-primary-bg); border-color: var(--accent-green-bright); color: var(--btn-primary-text); }
+.pill.pri:hover:not(:disabled) { background: var(--btn-primary-hover); border-color: #fff; }
+.pill:disabled { opacity: 0.4; cursor: default; }
+.ico {
+  width: 34px; height: 34px; border-radius: 8px; cursor: pointer; color: var(--text-secondary);
+  border: 1px solid rgba(255, 255, 255, 0.16); background: var(--surface-glass);
+}
+.ico:hover { color: #fff; border-color: rgba(255, 255, 255, 0.45); }
+.ico.del:hover { color: #fb7185; border-color: rgba(251, 113, 133, 0.5); }
+.marco {
+  display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; flex: 0 0 56px;
+  border-radius: 14px; border: 1.5px solid var(--border-strong); background: var(--surface-glass-strong);
+}
+.vacio { padding: 18px 4px; font-size: 14px; line-height: 1.6; color: var(--text-secondary); }
+.dim { color: var(--text-muted); font-size: 12.5px; }

@@ -1,0 +1,119 @@
+<ng-container *ngIf="espacio as e; else falta">
+  <header class="cab" [style.--c]="e.color">
+    <a class="ico volver" routerLink="/orquestador" aria-label="Volver a los espacios"><i class="pi pi-arrow-left"></i></a>
+    <h1>{{ e.nombre }}</h1>
+    <span class="est" *ngIf="e.estado !== 'borrador'">{{ e.estado === 'activa' ? store.avance(e) + '%' : estados[e.estado].label }}</span>
+    <div class="acciones">
+      <button type="button" class="ico" *ngIf="e.estado === 'activa'" (click)="store.cambiarEstado(e.id, 'pausada')" aria-label="Pausar" title="Pausar"><i class="pi pi-pause"></i></button>
+      <nav class="paneles" aria-label="Actividad">
+        <button type="button" *ngFor="let p of paneles" [class.on]="panel === p.id" [attr.aria-pressed]="panel === p.id" [attr.aria-label]="p.label" [title]="p.label" (click)="alternar(p.id)">
+          <i [class]="p.icon"></i><span>{{ p.label }}</span><b *ngIf="p.id === 'cambios' && porRevisar(e) as n">{{ n }}</b>
+        </button>
+      </nav>
+      <button type="button" class="ico ampliar" *ngIf="panel" (click)="ampliado = !ampliado" [attr.aria-label]="ampliado ? 'Volver a ver el chat' : 'Ampliar'" [title]="ampliado ? 'Volver a ver el chat' : 'Ampliar'"><i class="pi" [ngClass]="ampliado ? 'pi-window-minimize' : 'pi-window-maximize'"></i></button>
+      <button type="button" class="ico" (click)="ajustes = true" aria-label="Ajustes del espacio" title="Ajustes"><i class="pi pi-cog"></i></button>
+    </div>
+  </header>
+
+  <div class="cuerpo" [class.con-panel]="panel" [class.ampliado]="ampliado">
+    <app-chat-espacio class="chat" [espacio]="e" [(canal)]="canal" [revisando]="panel === 'cambios'" (abrirTarea)="abrirTarea($event)" (empezar)="empezar(e)" (revisar)="mostrar('cambios')" />
+
+    <section class="panel ds-enter" *ngIf="panel" [class.libre]="panel === 'agentes'" aria-label="Actividad">
+      <div class="zona" [class.fija]="panel === 'agentes'">
+        <ng-container *ngIf="panel === 'agentes'">
+          <app-escena-3d #escena [nodos]="e.nodos" [posiciones]="e.posiciones" [seleccionado]="agente" [activo]="e.estado === 'activa'" [animado]="academic.settings().animationsEnabled"
+            (seleccionar)="elegir($event)" (mover)="mover(e, $event.clave, $event.pos)" />
+          <div class="escena-pie" *ngIf="!agente">
+            <div class="escena-pie-izq">
+              <button type="button" (click)="agregando = true"><i class="pi pi-plus"></i> Añadir tarea</button>
+              <button type="button" (click)="equipoAbierto = true"><i class="pi pi-users"></i> Equipo ({{ e.equipo.length ? e.equipo.length : 'auto' }})</button>
+            </div>
+            <button type="button" (click)="restablecer(e, escena)"><i class="pi pi-refresh"></i> Restablecer vista</button>
+          </div>
+          <aside *ngIf="agente && tarea(e) as n">
+            <div class="varias" *ngIf="tareasDe(e).length > 1">
+              <button type="button" *ngFor="let t of tareasDe(e)" [class.on]="t.id === n.id" (click)="tareaId = t.id">{{ t.titulo }}</button>
+            </div>
+            <app-panel-nodo [espacio]="e" [nodo]="n" (cerrar)="cerrarAgente()" (hablar)="hablar(agente)" (guardar)="guardarAgente(e, n)" />
+          </aside>
+        </ng-container>
+        <app-terminales *ngIf="panel === 'terminales'" [espacio]="e" />
+        <app-cambios *ngIf="panel === 'cambios'" [espacio]="e" />
+      </div>
+    </section>
+  </div>
+
+  <ui-modal title="Añadir agente" subtitle="Usa uno de tu equipo o deja que el Supremo cree uno nuevo." [open]="agregando" (closed)="agregando = false">
+    <div class="opciones">
+      <button type="button" *ngFor="let a of store.agentes()" [style.--c]="a.color" (click)="agregar(e, a.tipos[0] || 'logica', a)">
+        <app-agent-sprite [avatarId]="a.avatar" [color]="a.color" [size]="30" /><span>{{ a.nombre }}</span>
+      </button>
+    </div>
+    <h4 class="v-label">Crear uno para</h4>
+    <div class="opciones"><button type="button" *ngFor="let t of tipos" (click)="agregar(e, t.id)"><i [class]="t.icon"></i><span>{{ t.label }}</span></button></div>
+  </ui-modal>
+
+  <ui-modal title="Ajustes del espacio" [subtitle]="e.proyecto || 'Sin carpeta asignada'" [open]="ajustes" (closed)="ajustes = false">
+    <div class="ajustes">
+      <ui-input label="Nombre" [value]="e.nombre" (valueChange)="renombrar(e, $event)" />
+      <div>
+        <h4 class="v-label sin">Modo de gasto</h4>
+        <div class="v-acts"><button type="button" class="pill" *ngFor="let m of modos" [class.on]="e.modo === m.id" [title]="m.ayuda" (click)="cambiarModo(e, m.id)"><i [class]="m.icon"></i>{{ m.label }}</button></div>
+        <p class="dim">{{ e.estado === 'borrador' ? 'Al cambiarlo, el Supremo rehace el plan.' : 'Se aplica a las tareas nuevas.' }}</p>
+      </div>
+      <ui-toggle label="Compartir la conversación con el equipo" [checked]="e.compartida" (checkedChange)="compartir(e, $event)" />
+      <ui-button variant="secondary" (clicked)="abrirEquipoDesdeAjustes()"><i class="pi pi-users"></i> Equipo del espacio ({{ e.equipo.length ? e.equipo.length + ' activos' : 'automático' }})</ui-button>
+      <button type="button" class="sim" (click)="ajustes = false; store.puenteAbierto.set(true)"><i></i>Simulación: tu PC no está conectada. Descargar puente</button>
+      <ui-button *ngIf="e.estado === 'activa' || e.estado === 'pausada'" variant="secondary" (clicked)="store.cambiarEstado(e.id, 'detenida'); ajustes = false"><i class="pi pi-stop"></i> Detener el trabajo</ui-button>
+      <ui-button variant="danger" (clicked)="borrar(e)"><i class="pi pi-trash"></i> Borrar espacio</ui-button>
+    </div>
+  </ui-modal>
+  <ui-modal title="Equipo del espacio" subtitle="Elige qué agentes pueden recibir tareas en este espacio." [open]="equipoAbierto" (closed)="equipoAbierto = false">
+    <div class="equipo-modal">
+      <ui-toggle
+        label="Automático (el Supremo elige de todo mi equipo)"
+        [checked]="e.equipo.length === 0"
+        (checkedChange)="alternarEquipoAuto(e, $event)"
+      />
+      <p class="dim eq-nota" *ngIf="e.equipo.length === 0">
+        Ahora mismo todos tus agentes están disponibles para tareas nuevas.
+      </p>
+      <p class="dim eq-nota" *ngIf="e.equipo.length > 0">
+        Solo los agentes marcados recibirán las próximas tareas. Los que ya están trabajando terminan su tarea actual.
+      </p>
+
+      <div class="eq-lista">
+        <div
+          class="eq-row"
+          *ngFor="let a of store.agentes()"
+          [class.off]="!enEquipo(e, a.id)"
+          [style.--c]="a.color"
+        >
+          <app-agent-sprite [avatarId]="a.avatar" [color]="a.color" [size]="30" [active]="trabajandoDeAgente(e, a.id)" />
+          <div class="eq-info">
+            <strong>{{ a.nombre }}</strong>
+            <span>
+              {{ a.tipos.join(', ') }}
+              <ng-container *ngIf="tareasDeAgente(e, a.id).length as n">
+                · {{ n }} {{ n === 1 ? 'tarea' : 'tareas' }}
+              </ng-container>
+              <ng-container *ngIf="trabajandoDeAgente(e, a.id)"> · trabajando</ng-container>
+            </span>
+          </div>
+          <button
+            type="button"
+            class="eq-toggle"
+            [class.on]="enEquipo(e, a.id)"
+            [disabled]="esUltimoEnEquipo(e, a.id)"
+            [title]="esUltimoEnEquipo(e, a.id) ? 'Deja al menos un agente o activa modo automático' : (enEquipo(e, a.id) ? 'Sacar del espacio' : 'Meter al espacio')"
+            (click)="alternarAgenteEnEquipo(e, a)"
+          >
+            {{ enEquipo(e, a.id) ? 'En equipo' : 'Fuera' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </ui-modal>
+</ng-container>
+
+<ng-template #falta><p class="vacio">Este espacio no está en este navegador. <a routerLink="/orquestador">Ver mis espacios</a></p></ng-template>

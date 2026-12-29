@@ -1,0 +1,35 @@
+<header class="v-head">
+  <div class="hero">
+    <span class="marco"><app-supremo-sprite [size]="40" [active]="store.activas() > 0" /></span>
+    <div>
+      <h1 class="v-title">Espacios de trabajo</h1>
+      <p class="v-desc">Cada espacio es un proyecto con su equipo de agentes y su conversación.</p>
+    </div>
+  </div>
+  <a class="pill pri" routerLink="/orquestador/nuevo"><i class="pi pi-plus"></i>Nuevo espacio</a>
+</header>
+
+<div class="v-head barra">
+  <div class="filtros">
+    <ui-badge *ngFor="let f of filtrosUtiles" [label]="f.label + ' ' + cuenta(f.id)" [tone]="filtro === f.id ? 'green' : 'neutral'" [clickable]="true" [active]="filtro === f.id" (selected)="filtrar(f.id)" />
+  </div>
+  <ui-input class="buscar" type="search" placeholder="Buscar espacio..." [value]="busqueda" (valueChange)="busqueda = $event; pagina = 1" />
+</div>
+
+<div class="rejilla">
+  <article class="espacio" *ngFor="let e of visibles" [style.--c]="e.color" (click)="abrir(e.id)">
+    <div class="arriba">
+      <button type="button" (click)="$event.stopPropagation(); abrir(e.id)">{{ e.nombre }}</button>
+      <ui-badge *ngIf="store.pendientes(e).length as p; else estado" [label]="p + (p === 1 ? ' te espera' : ' te esperan')" tone="amber" />
+      <ng-template #estado><ui-badge [label]="estados[e.estado].label" [tone]="estados[e.estado].tone" [pulse]="e.estado === 'activa'" /></ng-template>
+    </div>
+    <p>{{ e.objetivo }}</p>
+    <div class="abajo">
+      <span class="caras" aria-hidden="true"><app-agent-sprite *ngFor="let n of equipo(e)" [avatarId]="n.avatar" [color]="n.color" [size]="24" /></span>
+      <span class="dim">{{ e.creada | date: 'd/MM/yyyy' }}</span>
+    </div>
+    <span class="avance" role="progressbar" [attr.aria-valuenow]="store.avance(e)" aria-valuemin="0" aria-valuemax="100"><i [style.width.%]="store.avance(e)"></i></span>
+  </article>
+</div>
+<p class="vacio" *ngIf="!visibles.length">No hay espacios con ese filtro.</p>
+<ui-pagination [total]="filtrados.length" [pageSize]="porPagina" [(page)]="pagina" />

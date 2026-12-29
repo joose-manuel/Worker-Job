@@ -1,0 +1,17 @@
+<div class="sw-card ds-enter">
+  <div class="sw-head">
+    <span class="sw-title">{{ title }}</span>
+    <span class="sw-sub">{{ subtitle }}</span>
+  </div>
+  <div class="sw-list">
+    <div class="sw-line"></div>
+    <div *ngFor="let s of steps" class="sw-item">
+      <span [class]="'sw-dot status-' + s.status" [class.ds-pulse-dot]="s.status === 'active'"></span>
+      <div class="sw-item-head">
+        <span class="sw-agent">{{ s.agent }}</span>
+        <span [class]="'sw-state status-' + s.status">{{ labelFor(s.status) }}</span>
+      </div>
+      <p class="sw-desc">{{ s.desc }}</p>
+    </div>
+  </div>
+</div>

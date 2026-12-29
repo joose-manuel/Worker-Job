@@ -1,0 +1,22 @@
+<header class="v-head">
+  <div>
+    <h1 class="v-title">Tu equipo de agentes</h1>
+    <p class="v-desc">El Supremo los conecta solo cuando una tarea encaja con ellos. Si no hay ninguno, genera uno nuevo.</p>
+  </div>
+  <a class="pill pri" routerLink="/orquestador/agentes/nuevo"><i class="pi pi-plus"></i>Nuevo agente</a>
+</header>
+<div class="rejilla">
+  <a class="agente" *ngFor="let a of visibles" [routerLink]="['/orquestador/agentes', a.id]" [style.--c]="a.color">
+    <span class="figura"><app-agent-sprite [avatarId]="a.avatar" [color]="a.color" [size]="72" /></span>
+    <span class="datos">
+      <strong>{{ a.nombre }}</strong>
+      <span class="mod">{{ modelo(a) }}</span>
+      <span class="inst">{{ a.instrucciones }}</span>
+      <span class="chips">
+        <ui-badge *ngFor="let t of a.tipos" [label]="tipo(t)" />
+        <ui-badge *ngIf="a.duenoId !== 'yo'" [label]="'De ' + store.duenoNombre(a.duenoId)" tone="violet" />
+      </span>
+    </span>
+  </a>
+</div>
+<ui-pagination [total]="store.agentes().length" [pageSize]="porPagina" [(page)]="pagina" />

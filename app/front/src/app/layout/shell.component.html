@@ -1,0 +1,318 @@
+<div class="shell" [class.is-collapsed]="collapsed" [class.is-canvas-route]="lockViewportHeight">
+  <!-- ONE single full-screen pixel canvas (paused = 0% CPU on non-canvas routes or if disabled in Settings) -->
+  <div class="global-arena" [class.is-hidden]="!showGlobalCanvas || !academic.settings().animationsEnabled" aria-hidden="true">
+    <ui-pixel-arena
+      [useGlobalTheme]="true"
+      [syncGlobalSurge]="false"
+      [paused]="!showGlobalCanvas || !academic.settings().animationsEnabled"
+    />
+  </div>
+
+  <!-- Minimalist Gemini-style sidebar -->
+  <aside class="sidebar" [class.collapsed]="collapsed" [class.mobile-open]="mobileOpen">
+    <!-- Top bar -->
+    <div class="sb-top">
+      <a routerLink="/welcome" class="sb-brand" (click)="mobileOpen = false" [title]="collapsed ? 'NEXO //' : null">
+        <span class="sb-logo" aria-hidden="true">
+          <img src="nexo-icon-dark.png" alt="NEXO logo" class="sb-logo-img" />
+        </span>
+        <span class="sb-brand-name" *ngIf="!collapsed">NEXO<span class="slash">//</span></span>
+      </a>
+
+      <button
+        type="button"
+        class="sb-icon-btn desktop-only"
+        *ngIf="!collapsed"
+        (click)="collapsed = true"
+        title="Colapsar menú"
+        aria-label="Colapsar menú"
+      >
+        <i class="pi pi-bars"></i>
+      </button>
+    </div>
+
+    <!-- Main scrollable nav -->
+    <nav class="sb-nav" [class.is-scrolling]="navScrolling" (scroll)="onNavScroll()">
+      <!-- Primary pill: Nueva conversación -->
+      <a
+        routerLink="/chat"
+        routerLinkActive="is-pill-active"
+        (click)="mobileOpen = false"
+        class="sb-pill"
+        [title]="collapsed ? 'Nueva conversación' : null"
+      >
+        <i class="pi pi-pen-to-square sb-ico"></i>
+        <span class="sb-txt" *ngIf="!collapsed">Nueva conversación</span>
+      </a>
+
+      <a
+        routerLink="/dashboard"
+        routerLinkActive="is-active"
+        (click)="mobileOpen = false"
+        class="sb-link"
+        [title]="collapsed ? 'Dashboard' : null"
+      >
+        <i class="pi pi-home sb-ico"></i>
+        <span class="sb-txt" *ngIf="!collapsed">Dashboard</span>
+      </a>
+
+      <a
+        routerLink="/welcome"
+        routerLinkActive="is-active"
+        (click)="mobileOpen = false"
+        class="sb-link"
+        [title]="collapsed ? 'Bienvenida' : null"
+      >
+        <i class="pi pi-sparkles sb-ico"></i>
+        <span class="sb-txt" *ngIf="!collapsed">Bienvenida</span>
+      </a>
+
+      <a
+        routerLink="/orquestador"
+        routerLinkActive="is-active"
+        (click)="mobileOpen = false"
+        class="sb-link"
+        [title]="collapsed ? 'Orquestador' : null"
+      >
+        <i class="pi pi-sitemap sb-ico"></i>
+        <span class="sb-txt" *ngIf="!collapsed">Orquestador</span>
+      </a>
+
+      <a
+        *ngIf="isAdmin"
+        routerLink="/admin"
+        routerLinkActive="is-active"
+        (click)="mobileOpen = false"
+        class="sb-link"
+        [title]="collapsed ? 'Administración' : null"
+      >
+        <i class="pi pi-shield sb-ico"></i>
+        <span class="sb-txt" *ngIf="!collapsed">Admin</span>
+      </a>
+
+      <!-- Empleo submenu -->
+      <button
+        type="button"
+        class="sb-link"
+        [class.is-open]="jobsMenuOpen"
+        (click)="toggleJobsMenu()"
+        [title]="collapsed ? 'Empleo y vacantes' : null"
+      >
+        <i class="pi pi-briefcase sb-ico"></i>
+        <span class="sb-txt" *ngIf="!collapsed">Empleo</span>
+        <i class="pi sb-chev" *ngIf="!collapsed" [ngClass]="jobsMenuOpen ? 'pi-angle-down' : 'pi-angle-right'"></i>
+      </button>
+
+      <div class="sb-submenu" *ngIf="jobsMenuOpen && !collapsed">
+        <a
+          *ngFor="let item of jobItems"
+          [routerLink]="item.path"
+          routerLinkActive="is-active"
+          (click)="mobileOpen = false"
+          class="sb-sublink"
+        >
+          <i [class]="item.icon + ' sb-sub-ico'"></i>
+          <span class="sb-txt">{{ item.label }}</span>
+        </a>
+      </div>
+
+      <!-- MATERIAS (with its OWN independent scroll!) -->
+      <div class="sb-section-title" *ngIf="!collapsed">Materias</div>
+      <div class="sb-divider" *ngIf="collapsed"></div>
+
+      <button
+        type="button"
+        class="sb-link sb-add"
+        (click)="openAddSubject()"
+        [title]="collapsed ? 'Nueva materia' : null"
+      >
+        <i class="pi pi-plus sb-ico"></i>
+        <span class="sb-txt" *ngIf="!collapsed">Nueva materia</span>
+      </button>
+
+      <div
+        class="sb-materias-scroll"
+        [class.is-collapsed]="collapsed"
+        [class.is-scrolling]="materiasScrolling"
+        (scroll)="onMateriasScroll()"
+      >
+        <div
+          class="sb-item-row"
+          *ngFor="let s of academic.summaries(); trackBy: trackById"
+          [class.menu-open]="ctxMenu?.kind === 'subject' && ctxMenu?.id === s.id"
+        >
+          <a
+            [routerLink]="['/materias', s.id]"
+            routerLinkActive="is-active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            (click)="mobileOpen = false"
+            class="sb-link sb-row-link"
+            [title]="collapsed ? s.name : null"
+          >
+            <span
+              class="sb-subj-icon-chip"
+              [style.color]="s.color"
+              [style.border-color]="s.color + '55'"
+              [style.background]="s.color + '1c'"
+            >
+              <i [class]="s.icon || 'pi pi-book'"></i>
+            </span>
+            <span class="sb-txt" *ngIf="!collapsed">{{ s.name }}</span>
+            <i class="pi pi-thumbtack sb-pin" *ngIf="!collapsed && s.pinned" title="Fijada"></i>
+          </a>
+
+          <button
+            type="button"
+            class="sb-dots"
+            *ngIf="!collapsed"
+            (click)="openCtxMenu($event, 'subject', s.id, s.name, !!s.pinned)"
+            aria-label="Opciones de materia"
+            title="Opciones"
+          >
+            <i class="pi pi-ellipsis-v"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- TODO (General conversations from "Nueva conversación") -->
+      <ng-container *ngIf="!collapsed">
+        <div class="sb-section-title">Todo</div>
+        <div
+          class="sb-item-row"
+          *ngFor="let c of academic.conversations(); trackBy: trackById"
+          [class.menu-open]="ctxMenu?.kind === 'chat' && ctxMenu?.id === c.id"
+        >
+          <a
+            routerLink="/chat"
+            [queryParams]="{ id: c.id }"
+            (click)="mobileOpen = false"
+            class="sb-link sb-row-link"
+          >
+            <i class="pi pi-comment sb-ico sb-ico-dim"></i>
+            <span class="sb-txt">{{ c.title }}</span>
+            <i class="pi pi-thumbtack sb-pin" *ngIf="c.pinned" title="Fijado"></i>
+          </a>
+
+          <button
+            type="button"
+            class="sb-dots"
+            (click)="openCtxMenu($event, 'chat', c.id, c.title, !!c.pinned)"
+            aria-label="Opciones de chat"
+            title="Opciones"
+          >
+            <i class="pi pi-ellipsis-v"></i>
+          </button>
+        </div>
+      </ng-container>
+    </nav>
+
+    <!-- Bottom settings + profile footer -->
+    <div class="sb-foot">
+      <a
+        routerLink="/settings"
+        routerLinkActive="is-active"
+        (click)="mobileOpen = false"
+        class="sb-link sb-settings-link"
+        [title]="collapsed ? 'Configuración' : null"
+      >
+        <i class="pi pi-cog sb-ico"></i>
+        <span class="sb-txt" *ngIf="!collapsed">Configuración</span>
+      </a>
+
+      <div class="sb-profile" *ngIf="!collapsed">
+        <div class="sb-avatar">{{ academic.activeProfile().initials }}</div>
+        <div class="sb-profile-info">
+          <select
+            class="sb-profile-select"
+            [ngModel]="academic.activeProfile().id"
+            (ngModelChange)="onSwitchProfile($event)"
+            aria-label="Cambiar perfil demo"
+          >
+            <option *ngFor="let p of academic.profiles()" [value]="p.id">{{ p.name }}</option>
+          </select>
+          <span class="sb-profile-sub">{{ academic.activeProfile().university }} · 0–{{ academic.activeProfile().defaultMax }}</span>
+        </div>
+        <button type="button" class="sb-icon-btn" *ngIf="auth.currentUser$ | async" (click)="logout()" [title]="t.logout">
+          <i class="pi pi-sign-out"></i>
+        </button>
+      </div>
+
+      <div class="sb-foot-collapsed" *ngIf="collapsed">
+        <button type="button" class="sb-icon-btn" (click)="collapsed = false" title="Expandir menú">
+          <i class="pi pi-angle-double-right"></i>
+        </button>
+        <div class="sb-avatar" [title]="academic.activeProfile().name">
+          {{ academic.activeProfile().initials }}
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="backdrop" *ngIf="mobileOpen" (click)="mobileOpen = false"></div>
+
+  <!-- Right area -->
+  <div class="shell-right">
+    <header class="app-header">
+      <div class="header-left">
+        <button type="button" class="hdr-btn mobile-only" (click)="mobileOpen = !mobileOpen" [attr.aria-label]="mobileOpen ? t.closeMenu : t.openMenu">
+          <i [class]="mobileOpen ? 'pi pi-times' : 'pi pi-bars'"></i>
+        </button>
+        <button type="button" class="hdr-btn desktop-only" *ngIf="collapsed" (click)="collapsed = false" title="Expandir menú">
+          <i class="pi pi-bars"></i>
+        </button>
+        <span class="header-path">
+          <span class="path-root">nexo</span>
+          <span class="path-sep">/</span>
+          <span class="path-sub">academic-career</span>
+        </span>
+      </div>
+
+      <div class="header-right" *ngIf="isOrquestadorRoute">
+        <app-estado-puente (abrirDescarga)="openBridgeDownload()" />
+      </div>
+    </header>
+
+    <main class="main-content">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<!-- Rounded floating 3-dot context popover (outside scroll containers so never clipped!) -->
+<div
+  class="sb-ctx-menu"
+  *ngIf="ctxMenu as m"
+  [style.top.px]="m.top"
+  [style.left.px]="m.left"
+  (click)="$event.stopPropagation()"
+>
+  <button type="button" class="sb-ctx-item" (click)="ctxTogglePin()">
+    <i class="pi pi-thumbtack"></i>
+    <span>{{ m.pinned ? 'Desfijar' : 'Fijar' }}</span>
+  </button>
+  <button type="button" class="sb-ctx-item" (click)="ctxRename()">
+    <i class="pi pi-pencil"></i>
+    <span>Editar nombre</span>
+  </button>
+  <button type="button" class="sb-ctx-item" (click)="ctxShare()">
+    <i class="pi pi-share-alt"></i>
+    <span>Compartir</span>
+  </button>
+  <div class="sb-ctx-sep"></div>
+  <button type="button" class="sb-ctx-item is-danger" (click)="ctxDelete()">
+    <i class="pi pi-trash"></i>
+    <span>Eliminar</span>
+  </button>
+</div>
+
+<!-- Mini toast feedback -->
+<div class="sb-toast" *ngIf="toastText">{{ toastText }}</div>
+
+<app-add-subject-modal
+  [isOpen]="academic.addModalOpen()"
+  [defaultMax]="academic.activeProfile().defaultMax"
+  [defaultPass]="academic.activeProfile().defaultPass"
+  [defaultUnit]="academic.activeProfile().defaultUnit"
+  (closed)="academic.closeAddModal()"
+  (created)="onSubjectCreated($event)"
+/>

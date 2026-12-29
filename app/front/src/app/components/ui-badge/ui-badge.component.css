@@ -1,0 +1,16 @@
+.ui-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; padding: 3px 9px; border-radius: 9999px;
+  border: 1px solid var(--border-hairline); line-height: 1.2;
+  letter-spacing: 0.03em; word-spacing: 0.2em; white-space: nowrap; transition: all 0.15s ease;
+}
+.ui-badge.is-clickable { cursor: pointer; }
+.ui-badge-dot { width: 6px; height: 6px; border-radius: 9999px; background: currentColor; }
+.tone-green { color: var(--accent-green-bright); border-color: rgba(34, 197, 94, 0.4); background: rgba(34, 197, 94, 0.12); }
+.tone-cyan { color: var(--accent-cyan); border-color: rgba(6, 182, 212, 0.4); background: rgba(6, 182, 212, 0.12); }
+.tone-amber { color: var(--accent-amber); border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); }
+.tone-violet { color: var(--accent-violet); border-color: rgba(167, 139, 250, 0.4); background: rgba(167, 139, 250, 0.12); }
+.tone-red { color: #f87171; border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.12); }
+.tone-neutral { color: var(--text-secondary); border-color: var(--border-hairline); background: var(--bg-surface); }
+.tone-neutral.is-clickable:hover { color: var(--text-primary); border-color: var(--border-strong); }
+.ui-badge.is-active { box-shadow: 0 0 10px rgba(74, 222, 128, 0.25); }

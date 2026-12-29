@@ -1,0 +1,12 @@
+:host { display: block; width: 100%; }
+.uc {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 6px;
+  background: rgba(11, 14, 12, 0.88); border: 1.5px solid; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+}
+.uc-gt { font-size: 15px; font-weight: 500; }
+.uc-in { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: var(--text-primary); font-size: 15px; }
+.uc-in::placeholder { color: var(--text-muted); }
+.uc:focus-within { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08), 0 12px 36px rgba(0, 0, 0, 0.5); }
+.uc-send { width: 34px; height: 30px; border: 1.5px solid currentColor; border-radius: 6px; background: rgba(255, 255, 255, 0.06); font-size: 15px; font-weight: 500; cursor: pointer; }
+.uc-send:hover:not(.vacio) { background: rgba(255, 255, 255, 0.16); }
+.uc-send.vacio, .uc-send:disabled { opacity: 0.35; cursor: not-allowed; }

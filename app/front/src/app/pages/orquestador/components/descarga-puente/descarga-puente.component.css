@@ -1,0 +1,43 @@
+.sistemas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.sistemas button {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; border-radius: 12px; cursor: pointer;
+  border: 1.5px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.04); color: var(--text-primary); text-align: center;
+}
+.sistemas button.on { border-color: var(--accent-green-bright); background: rgba(74, 222, 128, 0.1); }
+.sistemas i { font-size: 20px; }
+.sistemas strong { font-size: 13px; font-weight: 500; }
+.sistemas small { font-size: 11px; color: var(--text-muted); word-break: break-all; }
+.nota { margin: 8px 0 0; font-size: 12px; color: var(--text-muted); }
+.aviso { margin: 10px 0 0; font-size: 12.5px; color: var(--accent-amber); }
+.aviso.ok { color: var(--accent-green-bright); }
+.live-banner {
+  display: flex; align-items: center; gap: 9px; margin-top: 14px; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.03); font-size: 12.5px; color: var(--text-secondary);
+}
+.live-banner.on { border-color: rgba(74, 222, 128, 0.35); background: rgba(74, 222, 128, 0.08); color: var(--text-primary); }
+.luz { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-amber); flex-shrink: 0; }
+.luz.on { background: var(--accent-green-bright); box-shadow: 0 0 8px var(--accent-green-bright); }
+.re-btn {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.05); color: var(--text-primary); font-size: 12px; cursor: pointer;
+}
+.pasos { margin: 14px 0; padding-left: 20px; font-size: 12.5px; line-height: 1.8; color: var(--text-secondary); }
+h4 { margin: 0 0 8px; font-size: 14px; }
+.cli { display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin-top: 6px; border-radius: 10px; font-size: 12.5px; border: 1px solid rgba(255, 255, 255, 0.12); }
+.cli strong { font-weight: 500; white-space: nowrap; }
+.cli code { flex: 1; color: var(--text-secondary); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.punto { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.dim { font-size: 12px; color: var(--text-muted); }
+.estado { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
+.estado.ok { color: var(--accent-green-bright); }
+.test-mini {
+  height: 26px; padding: 0 10px; border-radius: 7px; border: 1px solid rgba(74, 222, 128, 0.4);
+  background: rgba(74, 222, 128, 0.14); color: var(--accent-green-bright); font-size: 11.5px; cursor: pointer;
+}
+.prueba-out {
+  margin-top: 12px; padding: 10px 12px; border-radius: 12px;
+  background: rgba(6, 8, 13, 0.9); border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.prueba-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; color: var(--text-secondary); }
+.prueba-out pre { margin: 0; max-height: 110px; overflow: auto; white-space: pre-wrap; font-size: 12px; color: #cbd5e1; }
+@media (max-width: 600px) { .sistemas { grid-template-columns: 1fr; } }

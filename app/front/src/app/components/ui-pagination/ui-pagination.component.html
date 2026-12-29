@@ -1,0 +1,6 @@
+<nav class="pg" *ngIf="pages.length > 1" aria-label="Paginación">
+  <span class="pg-info">{{ resumen }}</span>
+  <button type="button" [disabled]="page === 1" (click)="pageChange.emit(page - 1)" aria-label="Página anterior"><i class="pi pi-angle-left"></i></button>
+  <button type="button" *ngFor="let p of pages" [class.on]="p === page" [attr.aria-current]="p === page ? 'page' : null" (click)="pageChange.emit(p)">{{ p }}</button>
+  <button type="button" [disabled]="page === pages.length" (click)="pageChange.emit(page + 1)" aria-label="Página siguiente"><i class="pi pi-angle-right"></i></button>
+</nav>

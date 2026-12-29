@@ -1,0 +1,7 @@
+<div *ngIf="visible" [class]="'ui-toast ds-enter tone-' + tone" (click)="dismissed.emit()">
+  <span class="ui-toast-dot"></span>
+  <div class="ui-toast-body">
+    <div class="ui-toast-title">{{ title }}</div>
+    <div class="ui-toast-msg">{{ message }}</div>
+  </div>
+</div>

@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Puente — Isla & Panel</title>
+  <style>
+    :root {
+      --bg: rgba(9, 11, 15, 0.94);
+      --border: rgba(255, 255, 255, 0.13);
+      --text: #f5f7fb;
+      --muted: #8b95a7;
+      --green: #4ade80;
+      --cyan: #22d3ee;
+      --amber: #fbbf24;
+      --red: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+      color: var(--text);
+      background: #080a0f;
+      -webkit-font-smoothing: antialiased;
+    }
+    body.island-only {
+      background: transparent;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      padding-top: 0;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 24px 18px 48px; }
+    .island {
+      width: 210px; min-height: 34px; margin: 0 auto 22px;
+      background: var(--bg); border: 1px solid var(--border); border-top: 0;
+      border-radius: 0 0 18px 18px;
+      backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.58);
+      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.24s ease;
+      overflow: hidden; cursor: pointer;
+    }
+    .island.mini { width: 72px; min-height: 24px; border-radius: 0 0 14px 14px; }
+    .island.mini .pill-sub, .island.mini .pill-dots, .island.mini .pill-tok { display: none; }
+    .island.open { width: min(404px, calc(100vw - 12px)); border-radius: 0 0 22px 22px; cursor: default; }
+    .pill-bar {
+      height: 34px; padding: 0 12px; display: flex; align-items: center; gap: 8px; font-size: 12px; user-select: none;
+    }
+    .island.mini .pill-bar { height: 24px; justify-content: center; padding: 0 8px; }
+    .sprite { width: 18px; height: 18px; flex-shrink: 0; image-rendering: pixelated; transition: transform 0.2s ease; }
+    .sprite.working { animation: hop 0.46s infinite alternate ease-in-out; }
+    @keyframes hop { from { transform: translateY(0); } to { transform: translateY(-2.5px) scale(1.06); } }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .dot.live { background: var(--green); box-shadow: 0 0 10px var(--green); }
+    .dot.busy { background: var(--cyan); box-shadow: 0 0 12px var(--cyan); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .pill-sub { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pill-dots { display: flex; gap: 4px; margin-left: auto; }
+    .mini-dot { width: 6px; height: 6px; border-radius: 50%; opacity: 0.9; }
+    .pill-tok { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11.5px; color: var(--muted); }
+    .island-body { display: none; padding: 4px 14px 14px; border-top: 1px solid rgba(255,255,255,0.07); }
+    .island.open .island-body { display: block; }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 12px; }
+    .kpi { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 8px 10px; }
+    .kpi small { display: block; font-size: 10.5px; color: var(--muted); }
+    .kpi strong { font-size: 14px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .prov-list { display: flex; flex-direction: column; gap: 6px; }
+    .prov-row {
+      display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 11px;
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); font-size: 12px;
+    }
+    .prov-row .meta { flex: 1; min-width: 0; }
+    .prov-row .meta b { display: block; font-weight: 500; }
+    .prov-row .meta span { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tag { font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: rgba(74, 222, 128, 0.14); color: var(--green); }
+    .tag.off { background: rgba(255,255,255,0.06); color: var(--muted); }
+    .btn { border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); color: var(--text); border-radius: 8px; padding: 4px 9px; font-size: 11.5px; cursor: pointer; }
+    .btn:hover { background: rgba(255,255,255,0.13); }
+    .btn.primary { background: #15803d; border-color: #22c55e; }
+    .card { background: rgba(16, 19, 27, 0.9); border: 1px solid var(--border); border-radius: 18px; padding: 16px 18px; margin-bottom: 14px; }
+    .card h2 { margin: 0 0 10px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; }
+    .test-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .test-bar select, .test-bar input { background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+    .test-bar input { flex: 1; min-width: 220px; }
+    .log-box { background: #06080c; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 10px 12px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div id="island" class="island">
+      <div class="pill-bar" id="pillToggle">
+        <svg id="agentSvg" class="sprite" viewBox="0 0 16 16" aria-hidden="true">
+          <path fill="#fbbf24" d="M4 0h1v1h1v1h1V0h2v2h1V1h1V0h1v4H4z" />
+          <path fill="#e4e4e7" d="M3 4h10v6H3z" />
+          <path fill="#07080a" d="M4 5h8v4H4z" />
+          <path id="agentEyes" fill="#4ade80" d="M5 6h2v2H5zM9 6h2v2H9z" />
+          <path fill="#22c55e" d="M4 10h8v4H4zM2 10h1v3H2zM13 10h1v3h-1z" />
+          <path fill="#fbbf24" d="M7 11h2v2H7z" />
+          <path fill="#3f3f46" d="M5 14h2v2H5zM9 14h2v2H9z" />
+        </svg>
+        <span id="statusDot" class="dot"></span>
+        <span class="pill-sub" id="pillSub">Conectando…</span>
+        <span class="pill-dots" id="pillDots"></span>
+        <span class="pill-tok" id="pillTok">0 tok</span>
+      </div>
+      <div class="island-body">
+        <div class="kpis">
+          <div class="kpi"><small>IAs listas</small><strong id="kpiReady">0/0</strong></div>
+          <div class="kpi"><small>Web conectada</small><strong id="kpiClients">0</strong></div>
+          <div class="kpi"><small>Tokens</small><strong id="kpiTokens">0</strong></div>
+        </div>
+        <div class="prov-list" id="islandProvs"></div>
+        <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end;">
+          <button class="btn" id="btnMini">− Minimizar</button>
+          <button class="btn" id="btnRescan">↻ Re-escanear</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap" id="fullPanel">
+      <div class="card">
+        <h2>
+          <span>Prueba rápida de CLIs locales</span>
+          <span id="hostMeta" style="font-size:12px;color:var(--muted);font-weight:400;"></span>
+        </h2>
+        <div class="test-bar">
+          <select id="selProv"></select>
+          <select id="selModel"></select>
+          <input id="txtPrompt" value="Di hola en una frase corta e indica qué modelo eres." />
+          <button class="btn primary" id="btnRun">Probar IA</button>
+        </div>
+        <div class="log-box" id="outBox">Pulsa «Probar IA» para enviar una prueba real a cualquiera de los CLIs detectados en tu PC.</div>
+      </div>
+
+      <div class="card">
+        <h2><span>Clientes WebSocket conectados</span></h2>
+        <div id="clientsBox" style="font-size:12.5px;color:var(--muted);">Ninguna pestaña conectada aún.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const islandOnly = location.pathname.startsWith('/island');
+    if (islandOnly) {
+      document.body.classList.add('island-only');
+      document.getElementById('fullPanel').style.display = 'none';
+    }
+    const island = document.getElementById('island');
+    let restingMini = false;
+
+    function retract() {
+      island.classList.remove('open');
+      island.classList.toggle('mini', restingMini);
+    }
+
+    document.getElementById('pillToggle').onclick = (e) => {
+      e.stopPropagation();
+      if (island.classList.contains('open')) {
+        retract();
+      } else {
+        island.classList.remove('mini');
+        island.classList.add('open');
+      }
+    };
+    document.getElementById('btnMini').onclick = (e) => {
+      e.stopPropagation();
+      restingMini = true;
+      retract();
+    };
+    window.addEventListener('blur', () => { if (islandOnly) retract(); });
+    document.addEventListener('click', (e) => {
+      if (islandOnly && island.classList.contains('open') && !island.contains(e.target)) retract();
+    });
+    if (!islandOnly) island.classList.add('open');
+
+    let state = null;
+    let socket = null;
+
+    function fmtTok(n, est) {
+      const s = n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n || 0);
+      return (est && n > 0 ? '~' : '') + s;
+    }
+
+    function connect() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      socket = new WebSocket(`${proto}//${location.host}/ws?client=${encodeURIComponent(islandOnly ? 'Isla macOS' : 'Panel Puente')}`);
+      socket.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'state' && msg.payload) {
+          state = msg.payload;
+          render();
+        }
+      };
+      socket.onclose = () => setTimeout(connect, 1500);
+    }
+
+    function send(cmd) {
+      if (socket && socket.readyState === 1) socket.send(JSON.stringify(cmd));
+    }
+
+    document.getElementById('btnRescan').onclick = (e) => { e.stopPropagation(); send({ type: 'scan' }); };
+
+    const selProv = document.getElementById('selProv');
+    const selModel = document.getElementById('selModel');
+    selProv.onchange = syncModels;
+
+    function syncModels() {
+      if (!state) return;
+      const p = state.providers.find(x => x.id === selProv.value);
+      selModel.innerHTML = '';
+      if (!p) return;
+      const def = document.createElement('option');
+      def.value = '';
+      def.textContent = 'Modelo por defecto';
+      selModel.appendChild(def);
+      (p.models || []).forEach(m => {
+        const o = document.createElement('option');
+        o.value = m; o.textContent = m;
+        selModel.appendChild(o);
+      });
+    }
+
+    document.getElementById('btnRun').onclick = () => {
+      send({
+        type: 'test_provider',
+        providerId: selProv.value,
+        model: selModel.value,
+        prompt: document.getElementById('txtPrompt').value
+      });
+    };
+
+    function render() {
+      if (!state) return;
+      const ready = state.providers.filter(p => p.ready);
+      const active = state.activeTasks || [];
+      const working = active.length > 0 || state.scanning;
+      const dot = document.getElementById('statusDot');
+      dot.className = 'dot ' + (working ? 'busy' : (state.clients.length ? 'live' : ''));
+      document.getElementById('agentSvg').classList.toggle('working', working);
+      const eyeColor = active.length
+        ? (state.providers.find(p => p.id === active[0].providerId)?.color || '#22d3ee')
+        : (state.clients.length ? '#4ade80' : '#fbbf24');
+      document.getElementById('agentEyes').setAttribute('fill', eyeColor);
+
+      document.getElementById('pillSub').textContent = active.length
+        ? `${active[0].providerId} trabajando…`
+        : `${ready.length} IAs · ${state.clients.length} web`;
+      document.getElementById('pillTok').textContent = fmtTok(state.totalUsage.total, state.totalUsage.estimated) + ' tok';
+      document.getElementById('pillDots').innerHTML = ready.map(p => `<span class="mini-dot" style="background:${p.color}" title="${p.name}"></span>`).join('');
+
+      document.getElementById('kpiReady').textContent = `${ready.length}/${state.providers.length}`;
+      document.getElementById('kpiClients').textContent = String(state.clients.length);
+      document.getElementById('kpiTokens').textContent = fmtTok(state.totalUsage.total, state.totalUsage.estimated);
+
+      document.getElementById('islandProvs').innerHTML = state.providers.map(p => `
+        <div class="prov-row">
+          <span class="mini-dot" style="width:8px;height:8px;background:${p.color};opacity:${p.ready?1:0.35}"></span>
+          <div class="meta">
+            <b>${p.name} ${p.version ? `<small style="color:var(--muted)">(${p.version})</small>` : ''}</b>
+            <span>${p.authHint || ''}${p.models && p.models.length ? ` · ${p.models.length} modelos` : ''}</span>
+          </div>
+          <span class="tag ${p.ready ? '' : 'off'}">${p.ready ? 'Listo' : 'Off'}</span>
+        </div>
+      `).join('');
+
+      if (!islandOnly) {
+        document.getElementById('hostMeta').textContent = `${state.host} (${state.os}/${state.arch}) · ws://127.0.0.1:${state.port}/ws`;
+        const prev = selProv.value;
+        if (!selProv.options.length) {
+          state.providers.forEach(p => {
+            const o = document.createElement('option');
+            o.value = p.id;
+            o.textContent = `${p.name}${p.ready ? '' : ' (no listo)'}`;
+            selProv.appendChild(o);
+          });
+          if (prev) selProv.value = prev;
+          syncModels();
+        }
+        const task = active[0] || (state.recentTasks && state.recentTasks[0]);
+        if (task) {
+          const header = `[${task.providerId}${task.model ? ' · ' + task.model : ''}] ${task.status.toUpperCase()} · ${fmtTok(task.usage.total, task.usage.estimated)} tok`;
+          const body = task.output || task.error || (task.logs || []).join('\n');
+          document.getElementById('outBox').textContent = header + '\n\n' + body;
+        }
+        document.getElementById('clientsBox').innerHTML = state.clients.length
+          ? state.clients.map(c => `• <b>${c.name}</b> <span style="color:var(--muted)">(${c.origin || 'local'})</span>`).join('<br>')
+          : 'Ninguna pestaña conectada aún.';
+      }
+    }
+
+    connect();
+  </script>
+</body>
+</html>

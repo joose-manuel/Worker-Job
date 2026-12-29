@@ -1,0 +1,35 @@
+<div class="ui-input-wrap">
+  <label *ngIf="label" class="ui-input-label">{{ label }}</label>
+  <div class="ui-input-box" [class]="'ui-input-box state-' + state" [class.is-disabled]="disabled">
+    <span *ngIf="prefix" class="ui-input-chip">{{ prefix }}</span>
+
+    <input
+      class="ui-input-el"
+      [class.is-color]="type === 'color'"
+      [type]="nativeType"
+      [placeholder]="placeholder"
+      [ngModel]="value"
+      (ngModelChange)="onInput($event)"
+      (keydown.enter)="enterPress.emit()"
+      [disabled]="disabled"
+      [readonly]="readonly"
+      [attr.autocomplete]="autocomplete"
+    />
+
+    <span *ngIf="type === 'color'" class="ui-color-hex">{{ value }}</span>
+    <span *ngIf="suffix" class="ui-input-suffix">{{ suffix }}</span>
+    <kbd *ngIf="shortcut" class="ui-input-kbd">{{ shortcut }}</kbd>
+
+    <button
+      *ngIf="type === 'password' && showPasswordToggle"
+      type="button"
+      class="ui-input-toggle"
+      (click)="togglePassword()"
+    >
+      {{ passwordVisible ? defaults.toggleHideLabel : defaults.toggleShowLabel }}
+    </button>
+  </div>
+  <span *ngIf="helperText" class="ui-input-helper" [class]="'ui-input-helper state-' + state">
+    {{ helperText }}
+  </span>
+</div>

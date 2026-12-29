@@ -7,6 +7,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { join } from 'path';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AgentModule } from '../modules/agent/agent.module';
 import { AiModule } from '../modules/ai/ai.module';
 import { AuthModule } from '../modules/auth/auth.module';
 import { ProfilesModule } from '../modules/profiles/profiles.module';
@@ -70,6 +71,7 @@ import { EmploymentChatService } from '../common/utils/employment-chat.service';
     JobsModule,
     ApplicationsModule,
     AiModule,
+    AgentModule,
     TypeOrmModule.forFeature([WorkerConfig]),
   ],
   controllers: [AppController],

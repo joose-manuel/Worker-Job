@@ -1,0 +1,16 @@
+<div class="pd-wrap" [class.has-mosaic]="mosaic">
+  <div class="pd-code-strip" *ngIf="showCodeObjects">
+    <span class="pd-code-chip" *ngFor="let tok of codeObjects">{{ tok }}</span>
+  </div>
+
+  <div class="pd-frame" [class.is-mosaic]="mosaic">
+    <canvas
+      #pixelCanvas
+      class="pd-canvas"
+      [style.width.px]="canvasWidth"
+      [style.height.px]="canvasHeight"
+      role="img"
+      [attr.aria-label]="text"
+    ></canvas>
+  </div>
+</div>

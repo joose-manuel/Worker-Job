@@ -6,9 +6,9 @@
     "outDir": "./dist/out-tsc",
     "paths": {
       "@core/*": ["./src/app/core/*"],
-      "@features/*": ["./src/app/features/*"],
+      "@pages/*": ["./src/app/pages/*"],
+      "@components/*": ["./src/app/components/*"],
       "@layout/*": ["./src/app/layout/*"],
-      "@shared/*": ["./src/app/shared/*"],
       "@env": ["./src/environments/environment"],
       "@env.prod": ["./src/environments/environment.prod"]
     },

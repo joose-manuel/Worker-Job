@@ -1,0 +1,16 @@
+<div class="ui-slider-wrap">
+  <div class="ui-slider-head">
+    <span class="ui-slider-label">{{ label }}</span>
+    <span [class]="'ui-slider-val accent-' + accent">{{ displayValue }}</span>
+  </div>
+  <input
+    type="range"
+    [class]="'ui-range accent-' + accent"
+    [min]="min"
+    [max]="max"
+    [step]="step"
+    [ngModel]="value"
+    (ngModelChange)="onChange($event)"
+    [disabled]="disabled"
+  />
+</div>

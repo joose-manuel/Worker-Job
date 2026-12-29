@@ -1,0 +1,11 @@
+.ui-select-wrap { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.ui-select-label { font-size: 13px; color: var(--text-secondary); }
+.ui-select-box { position: relative; display: flex; align-items: center; }
+.ui-select-el {
+  appearance: none; width: 100%; background: var(--bg-void);
+  border: 1px solid var(--border-hairline); border-radius: 8px;
+  color: var(--text-primary); font-family: var(--font-pixel); font-size: 13px;
+  padding: 9px 28px 9px 12px; outline: none; cursor: pointer;
+}
+.ui-select-el:focus { border-color: var(--accent-green-bright); }
+.ui-select-arrow { position: absolute; right: 10px; color: var(--text-muted); pointer-events: none; font-size: 13px; }

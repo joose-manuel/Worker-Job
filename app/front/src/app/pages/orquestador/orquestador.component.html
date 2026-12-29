@@ -1,0 +1,20 @@
+<div class="pagina" [class.lleno]="enEspacio">
+  <ui-pixel-dev-bg [opacityScale]="0.5" />
+  <div class="topbar" *ngIf="!inmersiva">
+    <nav class="tabs" aria-label="Apartados del orquestador">
+      <a *ngFor="let a of apartados" [routerLink]="a.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: a.exacto }">
+        <i [class]="a.icon"></i><span>{{ a.label }}</span>
+      </a>
+    </nav>
+    <div class="der">
+      <button type="button" class="descargar" (click)="store.puenteAbierto.set(true)"><i class="pi pi-download"></i><span>Descargar puente</span></button>
+    </div>
+  </div>
+  <router-outlet />
+</div>
+
+<app-descarga-puente [open]="store.puenteAbierto()" (closed)="store.puenteAbierto.set(false)" />
+
+<ng-container *ngIf="toast.state$ | async as t">
+  <ui-toast [visible]="t.visible" [title]="t.title" [message]="t.message" [tone]="t.tone" (dismissed)="toast.hide()" />
+</ng-container>

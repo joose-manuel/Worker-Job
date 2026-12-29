@@ -5,6 +5,11 @@
   "scripts": {
     "front": "npm --prefix app/front run start",
     "back": "nx serve back-app",
+    "harness": "nx serve agent-harness",
+    "test:harness": "nx test agent-harness",
+    "bridge": "nx serve bridge",
+    "test:bridge": "nx test bridge",
+    "build:bridge": "powershell -ExecutionPolicy Bypass -File app/bridge/scripts/build-downloads.ps1",
     "typeorm": "node app/back/scripts/typeorm-cli.js -d app/back/src/database/data-source.ts",
     "typeorm:run": "npm run typeorm migration:run",
     "typeorm:revert": "npm run typeorm migration:revert",

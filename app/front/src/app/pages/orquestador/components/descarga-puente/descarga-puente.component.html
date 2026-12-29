@@ -1,0 +1,54 @@
+<ui-modal [open]="open" title="Puente de escritorio" subtitle="Conecta esta web por WebSocket directo con las IAs instaladas en tu PC y activa la isla flotante." [width]="640" (closed)="cerrar()">
+  <div class="sistemas">
+    <button type="button" *ngFor="let s of sistemas" [class.on]="s === sistema" [attr.aria-pressed]="s === sistema" (click)="sistema = s; descargado = false">
+      <i [class]="s.icon"></i><strong>{{ s.label }}</strong><small>{{ s.archivo }}</small>
+    </button>
+  </div>
+
+  <ui-button variant="primary" size="lg" [fullWidth]="true" (clicked)="descargar()">
+    <i class="pi pi-download"></i> Descargar {{ sistema.archivo }}
+  </ui-button>
+  <p class="nota">{{ sistema.nota }}</p>
+
+  <p class="aviso ok" role="status" *ngIf="descargado">
+    Descarga iniciada. Al abrirlo, esta ventana detectará la conexión automáticamente.
+  </p>
+
+  <div class="live-banner" [class.on]="puente.conectado()">
+    <span class="luz" [class.on]="puente.conectado()"></span>
+    <span *ngIf="puente.conectado() && puente.snapshot() as snap; else waitBridge">
+      <strong>Puente conectado</strong> · {{ snap.host }} ({{ snap.os }}/{{ snap.arch }}) · {{ puente.listos().length }} IAs listas
+    </span>
+    <ng-template #waitBridge>
+      <span>Esperando conexión en <code>{{ puente.wsUrl() }}</code>…</span>
+    </ng-template>
+    <button type="button" class="re-btn" (click)="puente.conectado() ? puente.reescanear() : puente.conectar()">
+      <i class="pi pi-refresh"></i> {{ puente.conectado() ? 'Re-escanear' : 'Reintentar' }}
+    </button>
+  </div>
+
+  <ol class="pasos"><li *ngFor="let p of pasos">{{ p }}</li></ol>
+
+  <h4>Agentes detectados en tu PC</h4>
+  <div class="cli" *ngFor="let p of proveedores">
+    <span class="punto" [style.background]="p.color"></span>
+    <strong>{{ p.nombre }}</strong>
+    <ng-container *ngIf="estadoCli(p.id) as live; else staticCli">
+      <code>{{ live.version || live.connection }}</code>
+      <span class="estado" [class.ok]="live.ready">{{ live.ready ? (live.models.length ? live.models.length + ' modelos' : 'Listo') : live.authHint }}</span>
+      <button type="button" class="test-mini" *ngIf="live.ready" (click)="probar(p.id)">Probar</button>
+    </ng-container>
+    <ng-template #staticCli>
+      <code>{{ p.conexion }}</code>
+      <span class="dim">abre el puente para comprobar</span>
+    </ng-template>
+  </div>
+
+  <div class="prueba-out" *ngIf="(puente.tareasActivas()[0] ?? puente.tareasRecientes()[0]) as t">
+    <div class="prueba-head">
+      <strong>Última prueba: {{ t.providerId }}</strong>
+      <span>{{ t.status }} · {{ puente.formatoTokens(t.usage.total, t.usage.estimated) }} tok</span>
+    </div>
+    <pre>{{ t.output || t.error || t.logs.join('\n') }}</pre>
+  </div>
+</ui-modal>

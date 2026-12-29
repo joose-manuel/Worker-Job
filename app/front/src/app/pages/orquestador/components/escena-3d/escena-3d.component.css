@@ -1,0 +1,15 @@
+:host { display: block; height: 100%; }
+.escena { position: relative; isolation: isolate; height: 100%; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
+.escena:active { cursor: grabbing; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.figura { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; transform-origin: 0 0; color: var(--text-primary); cursor: pointer; will-change: transform; }
+.cuerpo { position: relative; display: block; width: 56px; height: 56px; perspective: 400px; transform-style: preserve-3d; transition: opacity 0.3s; }
+.supremo .cuerpo { width: 72px; height: 72px; }
+.cuerpo > * { position: absolute; inset: 0; transform: rotateY(var(--giro, 0deg)) translateZ(calc(var(--k) * 3px)); filter: brightness(calc(0.5 + var(--k) * 0.25)); }
+.quieto .cuerpo { opacity: 0.5; }
+.nombre { position: absolute; top: calc(100% + 34px); left: 50%; transform: translateX(-50%); width: 132px; display: flex; flex-direction: column; gap: 3px; text-align: center; pointer-events: none; }
+strong { font-size: 13px; font-weight: 500; text-shadow: 0 1px 6px #000; }
+small { font-size: 12px; line-height: 1.3; color: var(--text-secondary); text-shadow: 0 1px 6px #000; }
+.pide small { color: var(--accent-amber); }
+.figura:hover strong, .sel strong { color: var(--c, #fbbf24); }
+.figura:focus-visible { outline: 2px solid #fff; outline-offset: 6px; border-radius: 6px; }

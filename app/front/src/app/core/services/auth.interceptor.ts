@@ -25,8 +25,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req).pipe(
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse && error.status === 401 && !IS_LOGIN.test(req.url)) {
-        auth.clearSessionSilently();
-        void router.navigate(['/login'], { queryParams: { expired: 1 } });
+        // TODO: TEMPORAL - redirección a /login en 401 desactivada para editar la interfaz.
+        void auth;
+        void router;
+        // auth.clearSessionSilently();
+        // void router.navigate(['/login'], { queryParams: { expired: 1 } });
       }
       return throwError(() => error);
     }),

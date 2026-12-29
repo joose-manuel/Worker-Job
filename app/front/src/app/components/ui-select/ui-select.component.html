@@ -1,0 +1,17 @@
+<div class="ui-select-wrap">
+  <label *ngIf="label" class="ui-select-label">{{ label }}</label>
+  <div class="ui-select-box">
+    <select
+      class="ui-select-el"
+      [ngModel]="value"
+      (ngModelChange)="onChange($event)"
+      [disabled]="disabled"
+    >
+      <option *ngIf="!value" value="" disabled>{{ placeholder }}</option>
+      <option *ngFor="let opt of options" [value]="opt.value" [disabled]="opt.disabled">
+        {{ opt.label }}
+      </option>
+    </select>
+    <span class="ui-select-arrow">▾</span>
+  </div>
+</div>

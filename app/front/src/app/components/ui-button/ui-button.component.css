@@ -1,0 +1,27 @@
+.ui-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-family: var(--font-pixel); font-weight: 500; border-radius: 6px;
+  border: 1px solid transparent; cursor: pointer;
+  transition: all 0.15s ease; white-space: nowrap;
+}
+.ui-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.ui-btn.is-full { width: 100%; }
+.size-sm { font-size: 12.5px; padding: 5px 10px; }
+.size-md { font-size: 13px; padding: 8px 14px; }
+.size-lg { font-size: 14px; padding: 11px 18px; }
+.variant-primary { background: var(--btn-primary-bg); border-color: var(--btn-primary-border); color: var(--btn-primary-text); font-weight: 500; }
+.variant-primary:hover:not(:disabled) { background: var(--btn-primary-hover); box-shadow: 0 0 14px rgba(74, 222, 128, 0.3); }
+.variant-secondary { background: var(--bg-elevated); border-color: var(--border-hairline); color: var(--text-primary); }
+.variant-secondary:hover:not(:disabled) { border-color: var(--text-secondary); }
+.variant-tool { background: rgba(6, 182, 212, 0.1); border-color: rgba(6, 182, 212, 0.45); color: var(--accent-cyan); }
+.variant-tool:hover:not(:disabled) { background: rgba(6, 182, 212, 0.2); }
+.variant-danger { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.45); color: #f87171; }
+.variant-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.2); }
+.variant-ghost { background: transparent; border-color: var(--border-hairline); color: var(--text-secondary); }
+.variant-ghost:hover:not(:disabled) { color: var(--text-primary); border-color: var(--border-strong); }
+.ui-btn-spinner {
+  width: 11px; height: 11px; border-radius: 2px;
+  border: 2px solid rgba(7, 8, 10, 0.25); border-top-color: currentColor;
+  animation: uiBtnSpin 0.7s linear infinite;
+}
+@keyframes uiBtnSpin { to { transform: rotate(360deg); } }

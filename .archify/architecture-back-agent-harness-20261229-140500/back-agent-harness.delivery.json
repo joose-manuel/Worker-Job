@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "14268b83-63c7-445c-9715-891dfd624615",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "D:\\worker-job\\Worker-Job\\.archify\\architecture-back-agent-harness-20261229-140500\\candidate.json",
+  "output": "D:\\worker-job\\Worker-Job\\.archify\\architecture-back-agent-harness-20261229-140500\\back-agent-harness.html",
+  "specification": {
+    "sha256": "37d0c29c02daed7b5c4c6160c563a77f262982a7cb156257605b43c58ea22fd2",
+    "bytes": 9293
+  },
+  "artifact": {
+    "sha256": "b08645ee2b13031194b18b15a2d0d934be82499795c0e93368c997ed2fe327c3",
+    "bytes": 1246108
+  }
+}

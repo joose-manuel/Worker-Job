@@ -1,0 +1,14 @@
+.ui-kpi {
+  background: var(--bg-surface); border: 1px solid var(--border-hairline);
+  border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;
+}
+.ui-kpi-head { display: flex; justify-content: space-between; align-items: center; }
+.ui-kpi-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); }
+.ui-kpi-tag { font-size: 12px; }
+.ui-kpi-value { font-size: 24px; color: var(--text-primary); line-height: 1.1; }
+.ui-kpi-sub { font-size: 12px; color: var(--text-muted); }
+.tone-green { color: var(--accent-green-bright); }
+.tone-cyan { color: var(--accent-cyan); }
+.tone-amber { color: var(--accent-amber); }
+.tone-violet { color: var(--accent-violet); }
+.tone-neutral { color: var(--text-primary); }

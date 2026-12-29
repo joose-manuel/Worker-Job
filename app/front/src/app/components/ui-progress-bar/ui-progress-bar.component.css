@@ -1,0 +1,17 @@
+.ui-pb-wrap { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.ui-pb-head { display: flex; justify-content: space-between; font-size: 12.5px; }
+.ui-pb-label { color: var(--text-secondary); }
+.ui-pb-track { width: 100%; background: var(--bg-void); border: 1px solid var(--border-hairline); border-radius: 9999px; overflow: hidden; }
+.h-sm { height: 6px; }
+.h-md { height: 10px; }
+.ui-pb-fill { height: 100%; transition: width 0.35s ease; }
+.ui-pb-fill.tone-green { background: var(--accent-green); }
+.ui-pb-fill.tone-cyan { background: var(--accent-cyan); }
+.ui-pb-fill.tone-amber { background: var(--accent-amber); }
+.ui-pb-fill.tone-red { background: var(--accent-danger); }
+.ui-pb-fill.tone-violet { background: var(--accent-violet); }
+.ui-pb-val.tone-green { color: var(--accent-green-bright); }
+.ui-pb-val.tone-cyan { color: var(--accent-cyan); }
+.ui-pb-val.tone-amber { color: var(--accent-amber); }
+.ui-pb-val.tone-red { color: #f87171; }
+.ui-pb-val.tone-violet { color: var(--accent-violet); }

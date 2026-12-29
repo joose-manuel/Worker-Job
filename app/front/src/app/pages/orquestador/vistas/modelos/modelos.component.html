@@ -1,0 +1,60 @@
+<header>
+  <h1 class="v-title">Modelos</h1>
+  <p class="v-desc">Enciende solo los que quieras usar. El Supremo elige entre ellos según la tarea y el gasto.</p>
+</header>
+
+<div class="provs">
+  <button type="button" *ngFor="let p of proveedores" [class.on]="p === proveedor" [style.--c]="p.color" (click)="proveedor = p">
+    <app-agent-sprite [avatarId]="p.avatar" [color]="p.color" [size]="38" [active]="p === proveedor" />
+    <span>
+      <strong>{{ p.nombre }}</strong>
+      <small *ngIf="estadoPuente(p.id) as live; else staticActivos">
+        {{ live.ready ? ('Conectado · ' + (live.models.length || activos(p.id))) : 'No detectado' }}
+      </small>
+      <ng-template #staticActivos><small>{{ activos(p.id) }} encendidos</small></ng-template>
+    </span>
+  </button>
+</div>
+
+<section class="tabla" [style.--c]="proveedor.color">
+  <header>
+    <span>
+      {{ proveedor.descripcion }}
+      <ng-container *ngIf="estadoPuente(proveedor.id) as live">
+        · <strong>{{ live.ready ? (live.version || 'Listo en tu PC') : live.authHint }}</strong>
+      </ng-container>
+    </span>
+    <a [href]="proveedor.fuente" target="_blank" rel="noopener">Lista oficial <i class="pi pi-external-link"></i></a>
+  </header>
+  <div class="live-models" *ngIf="estadoPuente(proveedor.id) as live">
+    <ng-container *ngIf="live.ready && live.models.length">
+      <span class="live-label">Detectados en tu cuenta ({{ live.models.length }}):</span>
+      <code *ngFor="let lm of live.models">{{ lm }}</code>
+    </ng-container>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Modelo</th><th>Usar</th><th>Gasto</th><th *ngFor="let t of tipos"><i [class]="t.icon" [title]="t.label"></i><span>{{ t.label }}</span></th></tr></thead>
+      <tbody>
+        <tr *ngFor="let m of modelos" [class.off]="!encendido(m)">
+          <td><strong>{{ m.nombre }}</strong><small>{{ m.ideal }}</small></td>
+          <td class="usar"><ui-toggle [checked]="encendido(m)" (checkedChange)="store.alternarModelo(m.id)" /></td>
+          <td class="gasto">{{ m.coste ? '$$$'.slice(0, m.coste) : 'Gratis' }}</td>
+          <td *ngFor="let t of tipos"><span class="nota" [style.--v]="m.fortalezas[t.id] / 10">{{ m.fortalezas[t.id] }}</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<p class="dim">Nombres consultados el 28/12/2026. El gasto y las notas del 1 al 10 son valores de ejemplo; luego se ajustarán con tus resultados.</p>
+
+<div class="v-head enrut">
+  <h2 class="v-label">A quién elegiría el Supremo</h2>
+  <div class="v-acts"><button type="button" class="pill" *ngFor="let m of modos" [class.on]="modo === m.id" (click)="modo = m.id"><i [class]="m.icon"></i>{{ m.label }}</button></div>
+</div>
+<div class="ruta">
+  <div *ngFor="let t of tipos">
+    <span class="dim"><i [class]="t.icon"></i> {{ t.label }}</span>
+    <ng-container *ngIf="preferido(t.id) as p"><strong [style.color]="p.color">{{ p.nombre }}</strong><small>{{ p.proveedor }}</small></ng-container>
+  </div>
+</div>

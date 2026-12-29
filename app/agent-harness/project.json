@@ -1,0 +1,27 @@
+{
+  "name": "agent-harness",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "app/agent-harness",
+  "targets": {
+    "serve": {
+      "continuous": true,
+      "executor": "nx:run-commands",
+      "options": { "command": "go run ./cmd/server", "cwd": "app/agent-harness" }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/agent-harness"],
+      "options": { "command": "go build -o ../../dist/agent-harness/ ./cmd/server", "cwd": "app/agent-harness" }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "commands": ["go vet ./...", "go test ./..."], "parallel": false, "cwd": "app/agent-harness" }
+    },
+    "evals": {
+      "executor": "nx:run-commands",
+      "options": { "command": "go run ./cmd/evals", "cwd": "app/agent-harness" }
+    }
+  },
+  "tags": []
+}

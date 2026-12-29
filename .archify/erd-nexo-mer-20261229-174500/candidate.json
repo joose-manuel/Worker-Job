@@ -1,0 +1,517 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "NEXO — Propuesta de MER (PostgreSQL + pgvector)",
+    "locale": "es",
+    "output": ".archify/erd-nexo-mer-20261229-174500/nexo-mer.html",
+    "quality_profile": "standard",
+    "views": [
+      {
+        "id": "identidad",
+        "label": "Identidad, Admin y BYOK",
+        "focus": [
+          "users",
+          "user_llm_keys",
+          "usage_logs",
+          "audit_logs"
+        ],
+        "note": "Autenticación email/Google, roles/planes para /admin, llaves BYOK cifradas y telemetría de tokens."
+      },
+      {
+        "id": "academico",
+        "label": "Materias, Tareas y Notas",
+        "focus": [
+          "users",
+          "subjects",
+          "subject_tasks",
+          "subject_grades",
+          "documents"
+        ],
+        "note": "Dominio académico universitario: materias con escala propia, entregas, notas y archivos fuente."
+      },
+      {
+        "id": "rag_chat",
+        "label": "RAG, Chats y Harness",
+        "focus": [
+          "documents",
+          "document_chunks",
+          "conversations",
+          "messages",
+          "agent_approvals"
+        ],
+        "note": "Chunks vectoriales (pgvector), chats persistentes por contexto y aprobaciones HITL del arnés Go."
+      },
+      {
+        "id": "orquestador",
+        "label": "Orquestador Multiagente",
+        "focus": [
+          "users",
+          "workspaces",
+          "workspace_members",
+          "agents",
+          "workspace_nodes"
+        ],
+        "note": "Espacios colaborativos, agentes configurables y grafo de nodos de tareas con revisión humana."
+      }
+    ]
+  },
+  "layout": {
+    "mode": "grid",
+    "gapY": 44,
+    "gapX": 84
+  },
+  "entities": [
+    {
+      "id": "users",
+      "label": "users",
+      "tag": "identidad",
+      "row": 0,
+      "col": 0,
+      "width": 250,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "email", "type": "varchar(255)", "key": "uk" },
+        { "name": "password_hash", "type": "varchar(255)" },
+        { "name": "google_id", "type": "varchar(128)", "key": "uk" },
+        { "name": "name", "type": "varchar(160)" },
+        { "name": "role", "type": "varchar(24)" },
+        { "name": "status", "type": "varchar(24)" },
+        { "name": "plan", "type": "varchar(24)" },
+        { "name": "daily_quota", "type": "int" },
+        { "name": "university", "type": "varchar(160)" },
+        { "name": "avatar_id", "type": "varchar(40)" },
+        { "name": "created_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "user_llm_keys",
+      "label": "user_llm_keys",
+      "tag": "identidad",
+      "row": 1,
+      "col": 0,
+      "width": 250,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "user_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "provider", "type": "varchar(32)" },
+        { "name": "encrypted_key", "type": "text" },
+        { "name": "default_model", "type": "varchar(80)" },
+        { "name": "is_active", "type": "boolean" },
+        { "name": "updated_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "usage_logs",
+      "label": "usage_logs",
+      "tag": "identidad",
+      "row": 2,
+      "col": 0,
+      "width": 250,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "user_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "model", "type": "varchar(80)" },
+        { "name": "source", "type": "varchar(32)" },
+        { "name": "tokens_in", "type": "int" },
+        { "name": "tokens_out", "type": "int" },
+        { "name": "cost_usd", "type": "numeric(10,5)" },
+        { "name": "latency_ms", "type": "int" },
+        { "name": "created_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "audit_logs",
+      "label": "audit_logs",
+      "tag": "identidad",
+      "row": 3,
+      "col": 0,
+      "width": 250,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "actor_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "severity", "type": "varchar(16)" },
+        { "name": "source", "type": "varchar(32)" },
+        { "name": "action", "type": "varchar(120)" },
+        { "name": "detail", "type": "jsonb" },
+        { "name": "created_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "subjects",
+      "label": "subjects",
+      "tag": "academico",
+      "row": 0,
+      "col": 1,
+      "width": 250,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "user_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "name", "type": "varchar(140)" },
+        { "name": "description", "type": "text" },
+        { "name": "avatar_id", "type": "varchar(40)" },
+        { "name": "color", "type": "varchar(24)" },
+        { "name": "max_score", "type": "numeric(5,2)" },
+        { "name": "pass_score", "type": "numeric(5,2)" },
+        { "name": "pinned", "type": "boolean" },
+        { "name": "created_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "subject_tasks",
+      "label": "subject_tasks",
+      "tag": "academico",
+      "row": 1,
+      "col": 1,
+      "width": 250,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "subject_id", "type": "uuid", "key": "fk", "references": "subjects.id" },
+        { "name": "title", "type": "varchar(200)" },
+        { "name": "status", "type": "varchar(24)" },
+        { "name": "due_date", "type": "timestamptz" },
+        { "name": "created_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "subject_grades",
+      "label": "subject_grades",
+      "tag": "academico",
+      "row": 2,
+      "col": 1,
+      "width": 250,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "subject_id", "type": "uuid", "key": "fk", "references": "subjects.id" },
+        { "name": "title", "type": "varchar(160)" },
+        { "name": "score", "type": "numeric(5,2)" },
+        { "name": "max_score", "type": "numeric(5,2)" },
+        { "name": "weight", "type": "numeric(5,2)" }
+      ]
+    },
+    {
+      "id": "documents",
+      "label": "documents",
+      "tag": "academico",
+      "row": 3,
+      "col": 1,
+      "width": 250,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "user_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "subject_id", "type": "uuid", "key": "fk", "references": "subjects.id" },
+        { "name": "task_id", "type": "uuid", "key": "fk", "references": "subject_tasks.id" },
+        { "name": "name", "type": "varchar(255)" },
+        { "name": "mime_type", "type": "varchar(80)" },
+        { "name": "status", "type": "varchar(24)" },
+        { "name": "chunks_count", "type": "int" },
+        { "name": "embed_model", "type": "varchar(80)" }
+      ]
+    },
+    {
+      "id": "document_chunks",
+      "label": "document_chunks",
+      "tag": "rag_chat",
+      "row": 0,
+      "col": 2,
+      "width": 260,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "document_id", "type": "uuid", "key": "fk", "references": "documents.id" },
+        { "name": "chunk_index", "type": "int" },
+        { "name": "content", "type": "text" },
+        { "name": "embedding", "type": "vector(384)" },
+        { "name": "page_ref", "type": "varchar(32)" }
+      ]
+    },
+    {
+      "id": "conversations",
+      "label": "conversations",
+      "tag": "rag_chat",
+      "row": 1,
+      "col": 2,
+      "width": 260,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "user_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "subject_id", "type": "uuid", "key": "fk", "references": "subjects.id" },
+        { "name": "task_id", "type": "uuid", "key": "fk", "references": "subject_tasks.id" },
+        { "name": "scope", "type": "varchar(24)" },
+        { "name": "title", "type": "varchar(200)" },
+        { "name": "pinned", "type": "boolean" },
+        { "name": "updated_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "messages",
+      "label": "messages",
+      "tag": "rag_chat",
+      "row": 2,
+      "col": 2,
+      "width": 260,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "conversation_id", "type": "uuid", "key": "fk", "references": "conversations.id" },
+        { "name": "role", "type": "varchar(20)" },
+        { "name": "channel", "type": "varchar(24)" },
+        { "name": "content", "type": "text" },
+        { "name": "citations", "type": "jsonb" },
+        { "name": "tool_calls", "type": "jsonb" },
+        { "name": "tokens", "type": "int" },
+        { "name": "created_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "agent_approvals",
+      "label": "agent_approvals",
+      "tag": "rag_chat",
+      "row": 3,
+      "col": 2,
+      "width": 260,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "user_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "conversation_id", "type": "uuid", "key": "fk", "references": "conversations.id" },
+        { "name": "tool_name", "type": "varchar(80)" },
+        { "name": "args", "type": "jsonb" },
+        { "name": "status", "type": "varchar(24)" },
+        { "name": "expires_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "workspaces",
+      "label": "workspaces",
+      "tag": "orquestador",
+      "row": 0,
+      "col": 3,
+      "width": 260,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "owner_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "name", "type": "varchar(140)" },
+        { "name": "objective", "type": "text" },
+        { "name": "repo_path", "type": "varchar(255)" },
+        { "name": "mode", "type": "varchar(24)" },
+        { "name": "status", "type": "varchar(24)" },
+        { "name": "shared", "type": "boolean" },
+        { "name": "created_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "workspace_members",
+      "label": "workspace_members",
+      "tag": "orquestador",
+      "row": 1,
+      "col": 3,
+      "width": 260,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "workspace_id", "type": "uuid", "key": "fk", "references": "workspaces.id" },
+        { "name": "user_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "role", "type": "varchar(24)" },
+        { "name": "pending", "type": "boolean" }
+      ]
+    },
+    {
+      "id": "agents",
+      "label": "agents",
+      "tag": "orquestador",
+      "row": 2,
+      "col": 3,
+      "width": 260,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "owner_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "name", "type": "varchar(120)" },
+        { "name": "avatar_id", "type": "varchar(40)" },
+        { "name": "model_id", "type": "varchar(80)" },
+        { "name": "fallback_model", "type": "varchar(80)" },
+        { "name": "instructions", "type": "text" },
+        { "name": "permissions", "type": "jsonb" }
+      ]
+    },
+    {
+      "id": "workspace_nodes",
+      "label": "workspace_nodes",
+      "tag": "orquestador",
+      "row": 3,
+      "col": 3,
+      "width": 260,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "workspace_id", "type": "uuid", "key": "fk", "references": "workspaces.id" },
+        { "name": "agent_id", "type": "uuid", "key": "fk", "references": "agents.id" },
+        { "name": "title", "type": "varchar(180)" },
+        { "name": "task_type", "type": "varchar(32)" },
+        { "name": "status", "type": "varchar(24)" },
+        { "name": "progress", "type": "int" },
+        { "name": "depends_on", "type": "jsonb" },
+        { "name": "review_status", "type": "varchar(24)" }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "llm_keys_user",
+      "from": "user_llm_keys",
+      "to": "users",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    },
+    {
+      "id": "usage_user",
+      "from": "usage_logs",
+      "to": "users",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    },
+    {
+      "id": "audit_actor",
+      "from": "audit_logs",
+      "to": "users",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false
+    },
+    {
+      "id": "subjects_user",
+      "from": "subjects",
+      "to": "users",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    },
+    {
+      "id": "tasks_subject",
+      "from": "subject_tasks",
+      "to": "subjects",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    },
+    {
+      "id": "grades_subject",
+      "from": "subject_grades",
+      "to": "subjects",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    },
+    {
+      "id": "docs_subject",
+      "from": "documents",
+      "to": "subjects",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false
+    },
+    {
+      "id": "docs_task",
+      "from": "documents",
+      "to": "subject_tasks",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false
+    },
+    {
+      "id": "chunks_document",
+      "from": "document_chunks",
+      "to": "documents",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "conv_subject",
+      "from": "conversations",
+      "to": "subjects",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false
+    },
+    {
+      "id": "conv_task",
+      "from": "conversations",
+      "to": "subject_tasks",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false
+    },
+    {
+      "id": "messages_conv",
+      "from": "messages",
+      "to": "conversations",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    },
+    {
+      "id": "approvals_conv",
+      "from": "agent_approvals",
+      "to": "conversations",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false
+    },
+    {
+      "id": "members_workspace",
+      "from": "workspace_members",
+      "to": "workspaces",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "nodes_workspace",
+      "from": "workspace_nodes",
+      "to": "workspaces",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    },
+    {
+      "id": "nodes_agent",
+      "from": "workspace_nodes",
+      "to": "agents",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Migración única y módulo de empleo",
+      "items": [
+        "Todo se agrega de forma idempotente en 20260929000000-InitialSchema.ts (sin crear una segunda migración).",
+        "Las 5 tablas de empleo ya activas (profiles, worker_configs, jobs, applications, scan_runs) siguen ligadas a users.id.",
+        "users amplía el esquema actual con google_id, role, status, plan, daily_quota y perfil universitario."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "RAG vectorial con pgvector",
+      "items": [
+        "documents + document_chunks reemplazan el FileStore JSON local de app/agent-harness.",
+        "embedding vector(384) usa índice HNSW para búsqueda semántica filtrada por user_id y subject_id.",
+        "Las relaciones opcionales (línea punteada) permiten documentos y chats generales o ligados a materia/tarea."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Persistencia del Harness, Admin y BYOK",
+      "items": [
+        "agent_approvals persiste el flujo HITL que hoy se pierde en la RAM de Go al reiniciar.",
+        "usage_logs y audit_logs alimentan KPIs, costos y auditoría del panel /admin.",
+        "user_llm_keys almacena llaves BYOK cifradas con AES-256-GCM; cada usuario controla sus propios modelos."
+      ]
+    }
+  ]
+}

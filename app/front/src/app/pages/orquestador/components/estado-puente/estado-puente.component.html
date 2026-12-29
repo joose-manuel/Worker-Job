@@ -1,0 +1,137 @@
+<div class="isla-wrap" [class.open]="abierta()">
+  <div
+    class="isla"
+    [class.open]="abierta()"
+    [class.live]="puente.conectado()"
+    [class.offline]="!puente.conectado()"
+    [class.busy]="puente.tareasActivas().length > 0 || puente.snapshot()?.scanning"
+  >
+    <button type="button" class="pill" (click)="toggle($event)" [attr.aria-expanded]="abierta()">
+      <app-supremo-sprite
+        *ngIf="puente.conectado()"
+        [size]="18"
+        [active]="puente.tareasActivas().length > 0 || !!puente.snapshot()?.scanning"
+      />
+      <span
+        class="dot"
+        [class.live]="puente.conectado() && !puente.tareasActivas().length"
+        [class.busy]="puente.tareasActivas().length > 0 || puente.snapshot()?.scanning"
+      ></span>
+
+      <ng-container *ngIf="puente.conectado(); else offTpl">
+        <span class="sub live-txt" *ngIf="puente.tareasActivas().length; else idleSub">
+          {{ puente.tareasActivas()[0].providerId }} trabajando…
+        </span>
+        <ng-template #idleSub>
+          <span class="sub live-txt">{{ puente.listos().length }} IAs · {{ puente.clientes().length }} web</span>
+        </ng-template>
+        <span class="prov-dots">
+          <span *ngFor="let p of puente.listos()" class="mini-dot" [style.background]="p.color" [title]="p.name"></span>
+        </span>
+        <span class="tok num">{{ puente.formatoTokens(puente.tokensTotales().total, puente.tokensTotales().estimated) }} tok</span>
+      </ng-container>
+
+      <ng-template #offTpl>
+        <span class="sub off-txt">
+          {{ puente.estado() === 'conectando' ? 'Conectando puente…' : 'Simulación · PC sin conectar' }}
+        </span>
+      </ng-template>
+
+      <i class="pi chev" [class.pi-chevron-down]="!abierta()" [class.pi-chevron-up]="abierta()"></i>
+    </button>
+
+    <div class="body" *ngIf="abierta()" (click)="$event.stopPropagation()">
+      <ng-container *ngIf="puente.conectado() && puente.snapshot() as snap; else offlineBody">
+        <div class="meta-bar">
+          <span>{{ snap.host }} ({{ snap.os }}/{{ snap.arch }}) · :{{ snap.port }}</span>
+          <div class="acts">
+            <button type="button" class="mini-btn" (click)="puente.reescanear()" title="Re-escanear CLIs">
+              <i class="pi pi-refresh" [class.pi-spin]="snap.scanning"></i>
+            </button>
+            <button type="button" class="mini-btn" (click)="abrirDescarga.emit(); cerrar()" title="Descargar puente">
+              <i class="pi pi-download"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi">
+            <small>IAs listas</small>
+            <strong class="num">{{ puente.listos().length }}/{{ snap.providers.length }}</strong>
+          </div>
+          <div class="kpi">
+            <small>Conectados</small>
+            <strong class="num">{{ snap.clients.length }}</strong>
+          </div>
+          <div class="kpi">
+            <small>Tokens</small>
+            <strong class="num">{{ puente.formatoTokens(snap.totalUsage.total, snap.totalUsage.estimated) }}</strong>
+          </div>
+        </div>
+
+        <div class="prompt-row">
+          <input type="text" [(ngModel)]="promptPrueba" placeholder="Prompt de prueba para tus IAs…" aria-label="Prompt de prueba" />
+        </div>
+
+        <div class="provs">
+          <div class="prov" *ngFor="let p of snap.providers" [class.off]="!p.ready">
+            <span class="mini-dot lg" [style.background]="p.color"></span>
+            <div class="info">
+              <div class="top-line">
+                <strong>{{ p.name }}</strong>
+                <small *ngIf="p.version">{{ p.version }}</small>
+              </div>
+              <span class="hint">
+                {{ p.authHint }}
+                <ng-container *ngIf="p.models.length"> · {{ p.models.length }} modelos</ng-container>
+              </span>
+              <select
+                *ngIf="p.ready && p.models.length"
+                class="mod-sel"
+                [ngModel]="modeloDefault(p)"
+                (ngModelChange)="cambiarModelo(p.id, $event)"
+                [attr.aria-label]="'Modelo de ' + p.name"
+              >
+                <option value="">Modelo por defecto</option>
+                <option *ngFor="let m of p.models" [value]="m">{{ m }}</option>
+              </select>
+            </div>
+            <button type="button" class="test-btn" *ngIf="p.ready" (click)="probar(p)">Probar</button>
+            <span class="off-tag" *ngIf="!p.ready">Off</span>
+          </div>
+        </div>
+
+        <div class="task-box" *ngIf="ultimaTarea() as t">
+          <div class="task-head">
+            <span>
+              <strong>{{ t.providerId }}</strong>
+              <small *ngIf="t.model"> · {{ t.model }}</small>
+            </span>
+            <span class="num">{{ puente.formatoTokens(t.usage.total, t.usage.estimated) }} tok</span>
+            <button type="button" class="mini-btn red" *ngIf="t.status === 'running'" (click)="puente.cancelarTarea(t.id)">Detener</button>
+          </div>
+          <pre class="task-out">{{ t.output || t.error || t.logs.join('\n') }}</pre>
+        </div>
+
+        <p class="err" *ngIf="puente.ultimoError()">{{ puente.ultimoError() }}</p>
+      </ng-container>
+
+      <ng-template #offlineBody>
+        <div class="offline">
+          <div class="off-head">
+            <span class="dot"></span>
+            <strong>Simulación · PC sin conectar</strong>
+          </div>
+          <p>Enciende el puente en tu PC para ver tus IAs locales (Claude, Codex, Antigravity, OpenCode, Copilot y Ollama) y activar la isla flotante.</p>
+          <div class="offline-acts">
+            <button type="button" class="primary-btn" (click)="abrirDescarga.emit(); cerrar()">
+              <i class="pi pi-download"></i> Descargar puente
+            </button>
+            <button type="button" class="mini-btn" (click)="puente.conectar()">Reintentar WS</button>
+          </div>
+          <small class="ws-hint">Escuchando en <code>{{ puente.wsUrl() }}</code></small>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</div>

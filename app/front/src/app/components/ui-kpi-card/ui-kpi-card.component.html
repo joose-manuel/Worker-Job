@@ -1,0 +1,14 @@
+<div class="ui-kpi">
+  <div class="ui-kpi-head">
+    <span class="ui-kpi-label">{{ label }}</span>
+    <span *ngIf="tag" [class]="'ui-kpi-tag ' + toneClass">{{ tag }}</span>
+  </div>
+  <div [class]="'ui-kpi-value ' + toneClass">{{ value }}</div>
+  <ui-progress-bar
+    *ngIf="progressPct !== undefined"
+    [value]="progressPct"
+    [tone]="tone === 'neutral' ? 'green' : tone"
+    [showValue]="false"
+  />
+  <span *ngIf="sublabel" class="ui-kpi-sub">{{ sublabel }}</span>
+</div>

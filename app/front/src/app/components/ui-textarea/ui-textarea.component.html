@@ -1,0 +1,16 @@
+<div class="ui-ta-wrap">
+  <div *ngIf="label || showCounter" class="ui-ta-head">
+    <label *ngIf="label" class="ui-ta-label">{{ label }}</label>
+    <span *ngIf="showCounter" class="ui-ta-count">{{ counter }}</span>
+  </div>
+  <textarea
+    class="ui-ta-el"
+    [rows]="rows"
+    [placeholder]="placeholder"
+    [ngModel]="value"
+    (ngModelChange)="onInput($event)"
+    [attr.maxlength]="maxLength ?? null"
+    [style.resize]="resize"
+    [disabled]="disabled"
+  ></textarea>
+</div>

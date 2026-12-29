@@ -1,0 +1,19 @@
+:host { max-width: 1100px; margin: 0 auto; }
+.hero { display: flex; align-items: center; gap: 16px; }
+.barra { margin: 28px 0 14px; }
+.filtros { display: flex; flex-wrap: wrap; gap: 8px; }
+.buscar { width: 240px; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.espacio {
+  position: relative; display: flex; flex-direction: column; gap: 10px; min-height: 158px; padding: 18px; border-radius: 14px; overflow: hidden; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.13); background: var(--surface-glass-strong); transition: border-color 0.18s, transform 0.18s;
+}
+.espacio:hover { border-color: var(--c); transform: translateY(-3px); }
+.arriba { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.arriba button { padding: 0; border: 0; background: none; color: var(--text-primary); font-size: 16px; font-weight: 500; text-align: left; cursor: pointer; }
+.espacio p { flex: 1; margin: 0; font-size: 13px; line-height: 1.55; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.abajo { display: flex; align-items: center; justify-content: space-between; }
+.caras { display: flex; gap: 4px; }
+.avance { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, 0.08); }
+.avance i { display: block; height: 100%; background: var(--c); }
+@media (max-width: 720px) { .buscar { width: 100%; } .rejilla { grid-template-columns: 1fr; } }

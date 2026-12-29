@@ -1,0 +1,21 @@
+<nav class="agentes" aria-label="Terminal">
+  <button type="button" *ngFor="let n of espacio.nodos; trackBy: trackId" [class.on]="n.id === actual?.id" [style.--c]="n.color" [title]="n.titulo" [attr.aria-label]="n.agenteNombre + ': ' + n.titulo" (click)="elegida = n.id">
+    <app-agent-sprite [avatarId]="n.avatar" [color]="n.color" [size]="24" [active]="n.estado === 'trabajando'" />
+  </button>
+</nav>
+<div class="rejilla">
+  <section class="term" *ngFor="let n of espacio.nodos; let i = index; trackBy: trackId" [class.sel]="n.id === actual?.id" [class.pag]="enPagina(i)" [style.--c]="n.color">
+    <header>
+      <app-agent-sprite [avatarId]="n.avatar" [color]="n.color" [size]="24" [active]="n.estado === 'trabajando'" />
+      <strong>{{ n.agenteNombre }}</strong>
+      <span>{{ n.estado === 'trabajando' ? n.progreso + '%' : estados[n.estado].label }}</span>
+    </header>
+    <div class="cuerpo">
+      <p *ngFor="let l of n.log" [class.cmd]="l.startsWith('$')" [class.ok]="l.startsWith('✓')">{{ l }}</p>
+      <p *ngIf="!n.log.length" class="ruta">{{ n.espera || 'Sin actividad todavía.' }}</p>
+      <span class="ds-stream-cursor" *ngIf="n.estado === 'trabajando'"></span>
+    </div>
+    <div class="prog"><span [style.width.%]="n.progreso"></span></div>
+  </section>
+</div>
+<ui-pagination class="pie" [total]="espacio.nodos.length" [pageSize]="porPagina" [(page)]="pagina" />

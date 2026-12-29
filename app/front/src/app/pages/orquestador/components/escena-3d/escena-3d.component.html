@@ -1,0 +1,15 @@
+<div #escena class="escena" (pointerdown)="onDown($event)" (pointermove)="onMove($event)" (pointerup)="onUp()" (pointercancel)="onUp()">
+  <canvas #lienzo aria-hidden="true"></canvas>
+
+  <button type="button" class="figura supremo" data-figura="supremo" (pointerdown)="onDown($event, 'supremo')" (keydown.enter)="seleccionar.emit('supremo')">
+    <span class="cuerpo"><app-supremo-sprite *ngFor="let k of capas" [size]="72" [active]="activo" [style.--k]="k" /></span>
+    <span class="nombre"><strong>Supremo</strong></span>
+  </button>
+
+  <button type="button" class="figura" *ngFor="let f of figuras; trackBy: trackFigura" [attr.data-figura]="f.clave" [style.--c]="f.color"
+    [class.quieto]="f.estado === 'cola' || f.estado === 'espera'" [class.sel]="seleccionado === f.clave" [class.pide]="f.estado === 'aprobacion' || f.estado === 'invitacion'"
+    (pointerdown)="onDown($event, f.clave)" (keydown.enter)="seleccionar.emit(f.clave)">
+    <span class="cuerpo"><app-agent-sprite *ngFor="let k of capas" [avatarId]="f.avatar" [color]="f.color" [size]="56" [active]="f.estado === 'trabajando'" [style.--k]="k" /></span>
+    <span class="nombre"><strong>{{ f.nombre }}</strong><small>{{ f.detalle }}</small></span>
+  </button>
+</div>

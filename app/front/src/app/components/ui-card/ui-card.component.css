@@ -1,0 +1,20 @@
+.ui-card {
+  background: var(--bg-surface); border: 1px solid var(--border-hairline);
+  border-radius: 12px; display: flex; flex-direction: column; gap: 14px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.pad-sm { padding: 12px; }
+.pad-md { padding: 18px; }
+.pad-lg { padding: 24px; }
+.accent-green { border-color: rgba(34, 197, 94, 0.35); }
+.accent-cyan { border-color: rgba(6, 182, 212, 0.35); }
+.accent-amber { border-color: rgba(245, 158, 11, 0.35); }
+.accent-violet { border-color: rgba(167, 139, 250, 0.35); }
+.ui-card.is-hoverable:hover { border-color: var(--accent-green-bright); box-shadow: 0 0 24px rgba(34, 197, 94, 0.08); }
+.ui-card-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 10px; border-bottom: 1px solid var(--border-hairline);
+}
+.ui-card-title { margin: 0; font-size: 14px; color: var(--text-primary); letter-spacing: 0.03em; }
+.ui-card-sub { margin: 3px 0 0; font-size: 12.5px; color: var(--text-secondary); }
+.ui-card-tag { font-size: 12px; color: var(--text-muted); white-space: nowrap; }

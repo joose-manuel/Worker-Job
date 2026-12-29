@@ -1,0 +1,221 @@
+{
+  "activeProfileId": "p1",
+  "profiles": [
+    {
+      "id": "p1",
+      "name": "Estudiante UNAD",
+      "initials": "UN",
+      "university": "UNAD",
+      "career": "Ingeniería de Sistemas",
+      "defaultMax": 500,
+      "defaultPass": 300,
+      "defaultUnit": "pts",
+      "subjects": [
+        {
+          "id": "s1",
+          "name": "Bases de Datos",
+          "desc": "Modelado relacional, SQL avanzado, normalización (1FN-3FN) y pgvector.",
+          "avatarId": "tutor",
+          "icon": "pi pi-database",
+          "color": "#4ade80",
+          "maxScore": 500,
+          "passScore": 300,
+          "unit": "pts",
+          "files": [
+            { "id": "f1", "name": "Fase4_BD_Normalizacion.pdf", "type": "PDF", "ref": "local", "indexed": true },
+            { "id": "f2", "name": "Rubrica_BD.pdf", "type": "PDF", "ref": "local", "indexed": true }
+          ],
+          "grades": [
+            { "id": "g1", "title": "Fase 1 — Reconocimiento", "score": 22, "max": 25 },
+            { "id": "g2", "title": "Fase 2 — Modelo E-R", "score": 112, "max": 125 },
+            { "id": "g3", "title": "Fase 3 — SQL Avanzado", "score": 108, "max": 125 }
+          ],
+          "tasks": [
+            {
+              "id": "t1",
+              "title": "Tarea 1 — Normalización 3FN",
+              "dateLabel": "Hoy",
+              "files": [
+                { "id": "tf1", "name": "Guia_Tarea1_BD.pdf", "type": "PDF", "ref": "local", "indexed": true }
+              ],
+              "chat": [
+                {
+                  "id": "tm1",
+                  "role": "assistant",
+                  "text": "¡Listo! Aquí trabajamos solo en Tarea 1 — Normalización 3FN. Sube documentos de la tarea o pregúntame paso a paso.",
+                  "meta": "Bases de Datos · 2 fuentes globales + 1 de tarea"
+                }
+              ]
+            },
+            {
+              "id": "t2",
+              "title": "Guía del modelo E-R",
+              "dateLabel": "6 dic",
+              "files": [],
+              "chat": [
+                {
+                  "id": "tm2",
+                  "role": "assistant",
+                  "text": "Conversemos sobre el diagrama Entidad-Relación de Bases de Datos.",
+                  "meta": "Bases de Datos · 2 fuentes"
+                }
+              ]
+            }
+          ],
+          "chat": []
+        },
+        {
+          "id": "s2",
+          "name": "Arquitectura de Software",
+          "desc": "APIs REST, microservicios, patrones de diseño y servicios backend en Go.",
+          "avatarId": "architect",
+          "icon": "pi pi-code",
+          "color": "#22d3ee",
+          "maxScore": 500,
+          "passScore": 300,
+          "unit": "pts",
+          "files": [
+            { "id": "f3", "name": "Clean_Architecture_Go.pdf", "type": "PDF", "ref": "local", "indexed": true }
+          ],
+          "grades": [
+            { "id": "g4", "title": "Tarea 1 — Conceptos", "score": 25, "max": 25 },
+            { "id": "g5", "title": "Tarea 2 — Diagramas C4", "score": 118, "max": 125 }
+          ],
+          "tasks": [
+            {
+              "id": "t3",
+              "title": "Diagramas C4 del backend Go",
+              "dateLabel": "4 dic",
+              "files": [],
+              "chat": [
+                {
+                  "id": "tm3",
+                  "role": "assistant",
+                  "text": "Aquí puedes trabajar los diagramas C4 y endpoints de Arquitectura de Software.",
+                  "meta": "Arquitectura de Software · 1 fuente"
+                }
+              ]
+            }
+          ],
+          "chat": []
+        },
+        {
+          "id": "s3",
+          "name": "Proyecto de Grado",
+          "desc": "Anteproyecto, marco teórico, citas APA 7 y entregables finales.",
+          "avatarId": "writer",
+          "icon": "pi pi-file-edit",
+          "color": "#c084fc",
+          "maxScore": 500,
+          "passScore": 300,
+          "unit": "pts",
+          "files": [
+            { "id": "f4", "name": "Anteproyecto_v3.pdf", "type": "PDF", "ref": "local", "indexed": true },
+            { "id": "f5", "name": "Normas_APA_7.pdf", "type": "PDF", "ref": "local", "indexed": true }
+          ],
+          "grades": [
+            { "id": "g6", "title": "Avance 1 — Planteamiento", "score": 90, "max": 100 }
+          ],
+          "tasks": [
+            {
+              "id": "t4",
+              "title": "Marco teórico & citas APA 7",
+              "dateLabel": "2 dic",
+              "files": [],
+              "chat": [
+                {
+                  "id": "tm4",
+                  "role": "assistant",
+                  "text": "Te ayudo a redactar y citar tu Proyecto de Grado con Normas APA 7.",
+                  "meta": "Proyecto de Grado · 2 fuentes"
+                }
+              ]
+            }
+          ],
+          "chat": []
+        }
+      ],
+      "generalChat": []
+    },
+    {
+      "id": "p2",
+      "name": "Estudiante Escala 5.0",
+      "initials": "E5",
+      "university": "Universidad Nacional",
+      "career": "Administración / Negocios",
+      "defaultMax": 5,
+      "defaultPass": 3.0,
+      "defaultUnit": "/5.0",
+      "subjects": [
+        {
+          "id": "s4",
+          "name": "Finanzas Corporativas",
+          "desc": "Evaluación de proyectos, VPN, TIR y análisis financiero.",
+          "avatarId": "research",
+          "icon": "pi pi-chart-line",
+          "color": "#fbbf24",
+          "maxScore": 5,
+          "passScore": 3.0,
+          "unit": "/5.0",
+          "files": [
+            { "id": "f6", "name": "Casos_VPN_TIR.xlsx", "type": "XLSX", "ref": "local", "indexed": true }
+          ],
+          "grades": [
+            { "id": "g7", "title": "Parcial 1", "score": 4.1, "max": 5 },
+            { "id": "g8", "title": "Taller Flujo de Caja", "score": 4.5, "max": 5 }
+          ],
+          "tasks": [
+            {
+              "id": "t5",
+              "title": "Tarea 1 — Flujo de Caja",
+              "dateLabel": "Hoy",
+              "files": [],
+              "chat": [
+                {
+                  "id": "tm5",
+                  "role": "assistant",
+                  "text": "Trabajemos juntos tu ejercicio de VPN y TIR.",
+                  "meta": "Finanzas Corporativas · 1 fuente"
+                }
+              ]
+            }
+          ],
+          "chat": []
+        }
+      ],
+      "generalChat": []
+    },
+    {
+      "id": "p3",
+      "name": "Estudiante Escala 100%",
+      "initials": "E%",
+      "university": "Universidad Internacional",
+      "career": "Ciencia de Datos",
+      "defaultMax": 100,
+      "defaultPass": 60,
+      "defaultUnit": "%",
+      "subjects": [
+        {
+          "id": "s5",
+          "name": "Machine Learning",
+          "desc": "Regresión, clasificación, embeddings y evaluación de modelos RAG.",
+          "avatarId": "scientist",
+          "icon": "pi pi-sparkles",
+          "color": "#fb7185",
+          "maxScore": 100,
+          "passScore": 60,
+          "unit": "%",
+          "files": [
+            { "id": "f7", "name": "Embeddings_RAG.pdf", "type": "PDF", "ref": "local", "indexed": true }
+          ],
+          "grades": [
+            { "id": "g9", "title": "Quiz 1 — Regresión", "score": 86, "max": 100 }
+          ],
+          "tasks": [],
+          "chat": []
+        }
+      ],
+      "generalChat": []
+    }
+  ]
+}

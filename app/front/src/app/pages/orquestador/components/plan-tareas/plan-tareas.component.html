@@ -1,0 +1,10 @@
+<button type="button" class="resumen" *ngIf="nodos.length > 1" [attr.aria-expanded]="abierto" (click)="abierto = !abierto">
+  <span class="caras"><app-agent-sprite *ngFor="let a of agentes; trackBy: trackNodo" [avatarId]="a.avatar" [color]="a.color" [size]="24" [active]="a.estado === 'trabajando'" /></span>
+  <span>{{ listas === nodos.length ? 'Plan terminado' : listas ? listas + ' de ' + nodos.length + ' listas' : 'Ver el plan' }}</span>
+  <i class="pi" [ngClass]="abierto ? 'pi-angle-up' : 'pi-angle-down'"></i>
+</button>
+<button type="button" class="tarea ds-enter" *ngFor="let n of visibles; trackBy: trackNodo" [class]="n.estado" [style.--c]="n.color" [style.--p]="n.progreso + '%'" (click)="elegir.emit(n)">
+  <app-agent-sprite [avatarId]="n.avatar" [color]="n.color" [size]="24" [active]="n.estado === 'trabajando'" />
+  <span class="txt"><b>{{ n.agenteNombre }}</b>{{ n.titulo }}</span>
+  <span class="est">{{ estado(n) }}</span>
+</button>

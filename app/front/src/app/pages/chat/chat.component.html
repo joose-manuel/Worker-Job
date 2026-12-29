@@ -1,0 +1,102 @@
+<div class="stage-layout">
+    <!-- Top bar minimalista -->
+    <header class="stage-top">
+      <div class="top-left">
+        <span class="top-file">agente-principal</span>
+        <span class="top-sep">·</span>
+        <span class="top-course">{{ academic.subjects().length }} materias conectadas</span>
+      </div>
+
+      <!-- Avatar pixel centrado del Agente Principal único -->
+      <div class="avatar-center">
+        <div class="avatar-frame" [class.is-active]="surgeActive">
+          <svg class="avatar-svg pixel-sprite" [ngClass]="surgeActive ? 'pixel-sprite-active' : 'pixel-sprite-bob'" viewBox="0 0 16 16" fill="none">
+            <rect x="7" y="1" width="2" height="1" fill="#4ade80"/><rect x="7" y="2" width="2" height="1" fill="#16a34a"/>
+            <rect x="4" y="3" width="8" height="6" fill="#22c55e"/><rect x="3" y="4" width="1" height="4" fill="#16a34a"/>
+            <rect x="12" y="4" width="1" height="4" fill="#16a34a"/><rect x="5" y="4" width="6" height="4" fill="#07080a"/>
+            <rect x="6" y="5" width="1" height="2" fill="#4ade80"/><rect x="9" y="5" width="1" height="2" fill="#4ade80"/>
+            <rect x="5" y="9" width="6" height="4" fill="#15803d"/><rect x="6" y="10" width="4" height="2" fill="#22c55e"/>
+            <rect x="5" y="13" width="2" height="2" fill="#14532d"/><rect x="9" y="13" width="2" height="2" fill="#14532d"/>
+          </svg>
+        </div>
+        <span class="avatar-label">Tutora IA · Agente Principal</span>
+      </div>
+
+      <div class="top-right">
+        <button type="button" class="mini-ghost" (click)="runQuickDemo()" [disabled]="isStreaming">Demo</button>
+        <button type="button" class="mini-ghost" [class.is-on]="manualSurge" (click)="toggleManualSurge()">
+          {{ manualSurge ? 'Surge: ON' : 'Surge' }}
+        </button>
+        <button type="button" class="mini-ghost" [class.is-on]="showParticleLab" (click)="showParticleLab = !showParticleLab">
+          Lab
+        </button>
+      </div>
+    </header>
+
+    <!-- Contexto conectado (sin el rail de Agente RAG / Enjambre / Entregable PDF / SQL / Go) -->
+    <div class="connected-bar">
+      <span class="ctx-label">contexto activo:</span>
+      <span class="ctx-chip" *ngFor="let s of academic.subjects()" [style.border-color]="s.color + '88'">
+        {{ s.name }}
+      </span>
+      <span class="ctx-chip is-green">{{ academic.totalFiles() }} archivos</span>
+      <span class="ctx-chip is-amber">vacantes &amp; empleo</span>
+    </div>
+
+    <!-- Laboratorio desplegable -->
+    <div *ngIf="showParticleLab" class="lab-drawer ds-enter">
+      <ui-slider label="Tamaño" [min]="2" [max]="10" [step]="1" accent="green" [(value)]="cellSize" (valueChange)="syncTheme()" />
+      <ui-slider label="Separación" [min]="1" [max]="8" [step]="1" accent="cyan" [(value)]="gapSize" (valueChange)="syncTheme()" />
+      <ui-slider label="Velocidad" [min]="0.2" [max]="3" [step]="0.1" [decimals]="1" unit="x" accent="amber" [(value)]="speed" (valueChange)="syncTheme()" />
+      <ui-slider label="Altura onda" [min]="0.15" [max]="0.6" [step]="0.02" [decimals]="2" accent="violet" [(value)]="baseEnergy" (valueChange)="syncTheme()" />
+      <ui-slider label="Chispas" [min]="0" [max]="80" [step]="4" accent="green" [(value)]="sparksCount" (valueChange)="syncTheme()" />
+    </div>
+
+    <!-- Feed centrado de ancho limpio -->
+    <div #feedRef class="stage-feed single-col" [class.is-streaming]="isStreaming">
+      <div *ngFor="let turn of turns" class="turn-block ds-enter">
+        <h2 class="turn-question">{{ turn.question }}</h2>
+
+        <div *ngIf="turn.tool" class="turn-tool">
+          <ui-tool-call-card
+            [toolName]="turn.tool.name"
+            [status]="turn.tool.status"
+            [durationMs]="turn.tool.duration"
+            [payload]="turn.tool.payload"
+          />
+        </div>
+
+        <p class="turn-answer" *ngIf="turn.answer || turn.streaming">
+          {{ turn.answer }}<span *ngIf="turn.streaming" class="ds-stream-cursor"></span>
+        </p>
+
+        <div *ngIf="turn.meta || turn.citations.length" class="turn-meta">
+          <span *ngIf="turn.meta">{{ turn.meta }}</span>
+          <span *ngFor="let c of turn.citations" class="turn-cite">{{ c }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Composer -->
+    <div class="composer-zone" [class.is-hidden]="isStreaming">
+      <form class="composer-box" (ngSubmit)="submitPrompt()">
+        <span class="composer-gt">&gt;</span>
+        <input
+          type="text"
+          class="composer-input"
+          name="prompt"
+          autocomplete="off"
+          placeholder="Pregunta a Tutora IA sobre todas tus materias o vacantes..."
+          [(ngModel)]="promptText"
+          [disabled]="isStreaming"
+        />
+        <ui-button type="submit" variant="primary" size="sm" [disabled]="!promptText.trim() || isStreaming">
+          ↵
+        </ui-button>
+      </form>
+    </div>
+  </div>
+
+<ng-container *ngIf="toast.state$ | async as t">
+  <ui-toast [visible]="t.visible" [title]="t.title" [message]="t.message" [tone]="t.tone" (dismissed)="toast.hide()" />
+</ng-container>

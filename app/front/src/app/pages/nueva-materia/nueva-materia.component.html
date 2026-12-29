@@ -1,0 +1,226 @@
+  <div class="nm-page">
+    <div class="nm-center">
+      <!-- Top bar: icon + subtle step dots + back -->
+      <div class="nm-top">
+        <div class="nm-top-left">
+          <span class="nm-icon-mark" [style.border-color]="color">
+            <i [class]="icon" [style.color]="color"></i>
+          </span>
+          <div class="nm-dots" aria-label="Progreso">
+            <button
+              type="button"
+              *ngFor="let n of totalSteps"
+              class="nm-dot"
+              [class.active]="step === n"
+              [class.done]="step > n"
+              [style.background]="step === n ? color : null"
+              (click)="goToStep(n)"
+              [disabled]="n > 1 && !name.trim()"
+              [title]="'Paso ' + n"
+            ></button>
+          </div>
+        </div>
+
+        <a routerLink="/dashboard" class="nm-back">
+          <i class="pi pi-arrow-left"></i>
+          <span>Volver</span>
+        </a>
+      </div>
+
+      <!-- STEP 1: Nombre & Enfoque -->
+      <section class="nm-step" *ngIf="step === 1">
+        <h1 class="nm-question">¿En qué materia estás trabajando?</h1>
+
+        <div class="nm-input-stage">
+          <div class="nm-ghost-text" *ngIf="!name">
+            <span>{{ typedName }}</span><span class="nm-caret" [style.background]="color"></span>
+          </div>
+          <input
+            type="text"
+            class="nm-big-input"
+            [(ngModel)]="name"
+            name="materiaName"
+            autocomplete="off"
+            autofocus
+            (keydown.enter)="next()"
+            aria-label="Nombre de la materia"
+          />
+        </div>
+
+        <div class="nm-cards two">
+          <button type="button" class="nm-card" [class.selected]="mode === 'ideas'" (click)="mode = 'ideas'">
+            <div class="nm-card-head">
+              <i class="pi pi-lightbulb"></i>
+              <span class="nm-check" *ngIf="mode === 'ideas'"><i class="pi pi-check"></i></span>
+            </div>
+            <h3>Organiza tus ideas</h3>
+            <p>Agrupa apuntes, tareas y fuentes en un solo lugar.</p>
+          </button>
+
+          <button type="button" class="nm-card" [class.selected]="mode === 'study'" (click)="mode = 'study'">
+            <div class="nm-card-head">
+              <i class="pi pi-graduation-cap"></i>
+              <span class="nm-check" *ngIf="mode === 'study'"><i class="pi pi-check"></i></span>
+            </div>
+            <h3>Estudia y aprende</h3>
+            <p>Registra notas según tu universidad y chatea con tu tutor.</p>
+          </button>
+        </div>
+
+        <div class="nm-actions">
+          <button type="button" class="nm-btn-primary" [disabled]="!name.trim()" (click)="next()">
+            <span>Continuar</span>
+            <i class="pi pi-arrow-right"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 2: Descripción (same airy typewriter aesthetic!) -->
+      <section class="nm-step" *ngIf="step === 2">
+        <h1 class="nm-question">¿De qué trata <span [style.color]="color">{{ name }}</span>?</h1>
+
+        <div class="nm-input-stage">
+          <div class="nm-ghost-text is-desc" *ngIf="!desc">
+            <span>{{ typedDesc }}</span><span class="nm-caret" [style.background]="color"></span>
+          </div>
+          <input
+            type="text"
+            class="nm-big-input is-desc"
+            [(ngModel)]="desc"
+            name="materiaDesc"
+            autocomplete="off"
+            autofocus
+            (keydown.enter)="next()"
+            aria-label="Descripción de la materia"
+          />
+        </div>
+
+        <p class="nm-hint">Opcional · Ayuda a tu tutor y al Chat General a darte mejores respuestas.</p>
+
+        <div class="nm-actions">
+          <button type="button" class="nm-btn-ghost" (click)="prev()">
+            <i class="pi pi-arrow-left"></i>
+            <span>Atrás</span>
+          </button>
+          <button type="button" class="nm-btn-primary" (click)="next()">
+            <span>{{ desc.trim() ? 'Continuar' : 'Omitir y continuar' }}</span>
+            <i class="pi pi-arrow-right"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 3: Escala de calificación (sleek cards, no clunky box!) -->
+      <section class="nm-step" *ngIf="step === 3">
+        <h1 class="nm-question">¿Cómo califican en tu universidad?</h1>
+
+        <div class="nm-cards two">
+          <button
+            type="button"
+            *ngFor="let opt of scaleOptions"
+            class="nm-card"
+            [class.selected]="preset === opt.value"
+            (click)="pickScale(opt)"
+          >
+            <div class="nm-card-head">
+              <span class="nm-scale-badge">{{ opt.value === 'custom' ? '···' : opt.maxScore }}</span>
+              <span class="nm-check" *ngIf="preset === opt.value"><i class="pi pi-check"></i></span>
+            </div>
+            <h3>{{ opt.title }}</h3>
+            <p>{{ opt.subtitle }}</p>
+          </button>
+        </div>
+
+        <div class="nm-custom-row" *ngIf="preset === 'custom'">
+          <label class="nm-mini-field">
+            <span>Nota máxima</span>
+            <input type="number" step="0.1" min="1" [(ngModel)]="maxScore" name="cMax" />
+          </label>
+          <label class="nm-mini-field">
+            <span>Mínimo aprobar</span>
+            <input type="number" step="0.1" min="0" [(ngModel)]="passScore" name="cPass" />
+          </label>
+          <label class="nm-mini-field">
+            <span>Unidad</span>
+            <input type="text" [(ngModel)]="unit" name="cUnit" placeholder="pts / %" />
+          </label>
+        </div>
+
+        <div class="nm-actions">
+          <button type="button" class="nm-btn-ghost" (click)="prev()">
+            <i class="pi pi-arrow-left"></i>
+            <span>Atrás</span>
+          </button>
+          <button type="button" class="nm-btn-primary" (click)="next()">
+            <span>Continuar</span>
+            <i class="pi pi-arrow-right"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 4: Avatar, Icono y Color (live aurora preview!) -->
+      <section class="nm-step" *ngIf="step === 4">
+        <h1 class="nm-question">Elige el personaje, icono y color de <span [style.color]="color">{{ name }}</span></h1>
+
+        <div class="nm-cards two">
+          <button
+            type="button"
+            *ngFor="let a of avatars"
+            class="nm-card is-compact"
+            [class.selected]="avatarId === a.id"
+            (click)="avatarId = a.id"
+          >
+            <app-agent-sprite [avatarId]="a.id" [color]="color" [active]="avatarId === a.id" [size]="30" />
+            <div class="nm-av-meta">
+              <h3>{{ a.label }}</h3>
+              <small>{{ a.role }}</small>
+            </div>
+            <span class="nm-check" *ngIf="avatarId === a.id"><i class="pi pi-check"></i></span>
+          </button>
+        </div>
+
+        <div class="nm-color-strip">
+          <span class="nm-hint" style="margin: 0;">Icono de materia</span>
+          <div class="nm-icons-row">
+            <button
+              type="button"
+              *ngFor="let ic of icons"
+              class="nm-icon-pick"
+              [class.selected]="icon === ic.icon"
+              [style.border-color]="icon === ic.icon ? color : null"
+              [style.color]="icon === ic.icon ? color : null"
+              (click)="icon = ic.icon"
+              [title]="ic.label"
+            >
+              <i [class]="ic.icon"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="nm-color-strip">
+          <span class="nm-hint" style="margin: 0;">Color de partículas</span>
+          <div class="nm-colors">
+            <button
+              type="button"
+              *ngFor="let c of colors"
+              class="nm-color-dot"
+              [style.background]="c"
+              [class.selected]="color === c"
+              (click)="color = c"
+              [title]="c"
+            ></button>
+          </div>
+        </div>
+
+        <div class="nm-actions">
+          <button type="button" class="nm-btn-ghost" (click)="prev()">
+            <i class="pi pi-arrow-left"></i>
+            <span>Atrás</span>
+          </button>
+          <button type="button" class="nm-btn-primary" [style.background]="color" [style.border-color]="color" (click)="create()">
+            <i class="pi pi-check"></i>
+            <span>Crear materia</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>

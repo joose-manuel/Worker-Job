@@ -1,0 +1,15 @@
+:host { display: flex; flex-direction: column; gap: 2px; width: 100%; max-width: 640px; }
+button { display: flex; align-items: center; border: 0; background: none; color: var(--text-secondary); font-size: 14px; text-align: left; cursor: pointer; }
+.resumen { align-self: flex-start; gap: 12px; min-height: 40px; padding: 0; }
+.resumen:hover { color: #fff; }
+.caras { display: inline-flex; gap: 6px; }
+.tarea { position: relative; gap: 12px; min-height: 42px; padding: 6px 10px 6px 0; border-radius: 6px; }
+.tarea:hover { background: rgba(255, 255, 255, 0.06); }
+.txt { flex: 1; min-width: 0; line-height: 1.4; }
+b { margin-right: 10px; font-weight: 500; color: var(--c); }
+.est { flex: 0 0 auto; font-size: 13px; color: var(--text-muted); }
+.trabajando .txt { color: #fff; }
+.trabajando .est { color: var(--c); }
+.trabajando::after { content: ''; position: absolute; left: 36px; bottom: 2px; width: calc((100% - 46px) * 1); height: 2px; background: linear-gradient(90deg, var(--c) var(--p), rgba(255, 255, 255, 0.1) var(--p)); }
+.aprobacion .est, .invitacion .est { color: var(--accent-amber); }
+.lista .est { color: var(--accent-green-bright); }

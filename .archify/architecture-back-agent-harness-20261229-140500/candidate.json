@@ -1,0 +1,257 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Arquitectura actual: Backend NestJS y Agent Harness Go",
+    "locale": "es",
+    "output": ".archify/architecture-back-agent-harness-20261229-140500/back-agent-harness.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "front",
+      "type": "frontend",
+      "icon": "frontend",
+      "label": "Frontend Angular",
+      "sublabel": "app/front · JWT",
+      "detail": "Cliente SPA/SSR en app/front. Envía peticiones REST con Bearer JWT hacia app/back para empleo, perfil, carga de PDFs y chat agéntico."
+    },
+    {
+      "id": "auth_guard",
+      "type": "security",
+      "icon": "lock",
+      "label": "Auth y Throttler",
+      "sublabel": "JWT + 120 req/min",
+      "detail": "ThrottlerGuard global (app.module.ts:84) y JwtAuthGuard en controllers. AuthController expone /auth/login y /auth/register con bcrypt y JWT."
+    },
+    {
+      "id": "career_api",
+      "type": "backend",
+      "icon": "briefcase",
+      "label": "Dominio Empleo",
+      "sublabel": "Jobs · Apps · Profile",
+      "detail": "Módulos Jobs, Applications, Profiles y WorkerConfigs. POST /jobs/scan valida que no haya escaneo activo (409) y encola en scan_runs devolviendo 202."
+    },
+    {
+      "id": "scan_runner",
+      "type": "backend",
+      "icon": "clock",
+      "label": "ScanRunner Cron",
+      "sublabel": "Cola 10s · 4 portales",
+      "detail": "Cron cada 10s (scan-runner.service.ts:29) que reclama scan_runs con FOR UPDATE SKIP LOCKED, hace scraping (LinkedIn, Computrabajo, Elempleo, Trabajo.org) y evalúa con AiService."
+    },
+    {
+      "id": "agent_proxy",
+      "type": "backend",
+      "icon": "gateway",
+      "label": "Agent Gateway",
+      "sublabel": "PDF→texto · Proxy",
+      "detail": "AgentController y AgentService (agent.controller.ts:32, agent.service.ts:49). Recibe PDF/TXT/MD en memoria (máx 10MB), extrae texto con pdf-text.ts y reenvía al Harness con timeout de 130s."
+    },
+    {
+      "id": "ntfy_chat",
+      "type": "messagebus",
+      "icon": "bell",
+      "label": "Bot ntfy y Chat",
+      "sublabel": "WS ntfy.sh · Groq",
+      "detail": "NtfyChatService abre WebSockets por usuario contra wss://ntfy.sh y delega en EmploymentChatService (clasificador + política de alcance) usando AiService directo contra Groq."
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "icon": "database",
+      "label": "PostgreSQL",
+      "sublabel": "7 tablas · TypeORM",
+      "detail": "Esquema único idempotente (20260929000000-InitialSchema.ts): users, workers (legado), profiles, worker_configs, jobs, applications y scan_runs. Aún sin tablas académicas ni pgvector."
+    },
+    {
+      "id": "harness_api",
+      "type": "security",
+      "icon": "key",
+      "label": "Harness HTTP API",
+      "sublabel": "Bearer SHA-256",
+      "detail": "Servidor Go net/http (internal/api/server.go:39). Middleware private() compara HARNESS_API_KEY en tiempo constante; expone /chat, /approvals/{id}, /ingest y /documents."
+    },
+    {
+      "id": "agent_loop",
+      "type": "backend",
+      "icon": "ai",
+      "label": "Agent Loop (Go)",
+      "sublabel": "Tools · Guard · HITL",
+      "detail": "Ciclo Plan→Tool→Observe (internal/agent/loop.go:119). Soporta modo tools o context, Guardrails, aprobaciones humanas en memoria RAM (approvals.go), compactación de contexto y 4 tools (rag_search, calculator, remember, forget)."
+    },
+    {
+      "id": "rag_engine",
+      "type": "backend",
+      "icon": "search",
+      "label": "RAG Híbrido (Go)",
+      "sublabel": "Chunking · Cosine",
+      "detail": "Ingestor divide texto en chunks y genera embeddings OpenAI-compatibles; HybridRetriever combina similitud coseno y solapamiento léxico filtrado por userId y subjectId."
+    },
+    {
+      "id": "file_stores",
+      "type": "database",
+      "icon": "doc",
+      "label": "JSON File Stores",
+      "sublabel": "RAG · Memory · Traces",
+      "detail": "Persistencia en disco local bajo DataDir (internal/app/app.go:32): rag/<user>/<subject>.json, memory/ (sesiones y facts) y traces/. No compartido entre réplicas y sin índice HNSW."
+    },
+    {
+      "id": "llm_ext",
+      "type": "external",
+      "icon": "brain",
+      "label": "LLM y Embeddings",
+      "sublabel": "Groq · OpenAI API",
+      "detail": "APIs externas: Groq directo desde NestJS AiService (openai/gpt-oss-120b y 20b) y proveedor OpenAI-compatible configurable desde Go para chat y embeddings."
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Backend NestJS (app/back)",
+      "wraps": ["auth_guard", "career_api", "scan_runner", "agent_proxy", "ntfy_chat"]
+    },
+    {
+      "kind": "region",
+      "label": "Agent Harness Go (app/agent-harness)",
+      "wraps": ["harness_api", "agent_loop", "rag_engine"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "front_auth",
+      "from": "front",
+      "to": "auth_guard",
+      "label": "REST + JWT",
+      "variant": "emphasis",
+      "detail": "Todas las peticiones del frontend pasan primero por ThrottlerGuard y JwtAuthGuard."
+    },
+    {
+      "id": "auth_career",
+      "from": "auth_guard",
+      "to": "career_api",
+      "label": "Rutas empleo",
+      "detail": "/jobs, /applications, /profiles y /worker-configs con req.user.sub verificado."
+    },
+    {
+      "id": "auth_agent",
+      "from": "auth_guard",
+      "to": "agent_proxy",
+      "label": "Chat y PDFs",
+      "variant": "emphasis",
+      "detail": "/agent/chat, /agent/approvals/:id y /agent/documents con límites de tasa dedicados."
+    },
+    {
+      "id": "career_db",
+      "from": "career_api",
+      "to": "postgres",
+      "label": "CRUD + Cola 202",
+      "detail": "Lee/escribe entidades TypeORM y encola filas queued en scan_runs."
+    },
+    {
+      "id": "runner_db",
+      "from": "scan_runner",
+      "to": "postgres",
+      "label": "Claim & Upsert",
+      "variant": "dashed",
+      "detail": "Cada 10s reclama scans con SKIP LOCKED, guarda jobs y marca done/error."
+    },
+    {
+      "id": "runner_ntfy",
+      "from": "scan_runner",
+      "to": "ntfy_chat",
+      "label": "Alerta vacantes",
+      "variant": "dashed",
+      "detail": "Notifica por ntfy.sh si notifyWhatsapp está activo y se hallaron vacantes."
+    },
+    {
+      "id": "ntfy_llm",
+      "from": "ntfy_chat",
+      "to": "llm_ext",
+      "label": "Groq directo",
+      "variant": "dashed",
+      "detail": "AiService llama directo a Groq (sin pasar por el Harness Go) para chat de empleo y scoring."
+    },
+    {
+      "id": "proxy_harness",
+      "from": "agent_proxy",
+      "to": "harness_api",
+      "label": "HTTP + Bearer",
+      "variant": "emphasis",
+      "detail": "Reenvía userId del JWT (nunca confía en el cliente) con timeout de 130s; 401/504 se traducen a 502/504."
+    },
+    {
+      "id": "harness_loop",
+      "from": "harness_api",
+      "to": "agent_loop",
+      "label": "Run / Resume",
+      "variant": "emphasis",
+      "detail": "POST /chat ejecuta Loop.Run; POST /approvals/{id} reanuda una herramienta retenida por HITL."
+    },
+    {
+      "id": "harness_rag",
+      "from": "harness_api",
+      "to": "rag_engine",
+      "label": "Ingest / Docs",
+      "detail": "POST /ingest fragmenta y vectoriza; GET/DELETE /documents gestionan archivos por userId y subjectId."
+    },
+    {
+      "id": "loop_rag",
+      "from": "agent_loop",
+      "to": "rag_engine",
+      "label": "rag_search",
+      "detail": "Invocado por el modelo en modo tools o automáticamente en modo context (ground)."
+    },
+    {
+      "id": "loop_files",
+      "from": "agent_loop",
+      "to": "file_stores",
+      "label": "Sesiones y trazas",
+      "detail": "Guarda sesiones compactadas, facts por usuario y trazas JSON; aprobaciones pendientes solo en RAM."
+    },
+    {
+      "id": "rag_files",
+      "from": "rag_engine",
+      "to": "file_stores",
+      "label": "Vectores JSON",
+      "detail": "FileStore lee todos los chunks JSON de la materia en cada búsqueda (sin índice HNSW)."
+    },
+    {
+      "id": "loop_llm",
+      "from": "agent_loop",
+      "to": "llm_ext",
+      "label": "Chat + Tools",
+      "variant": "emphasis",
+      "detail": "Llamadas OpenAI-compatibles con reintentos, tool calling nativo y fallback desde texto."
+    },
+    {
+      "id": "rag_llm",
+      "from": "rag_engine",
+      "to": "llm_ext",
+      "label": "Embeddings",
+      "variant": "dashed",
+      "detail": "Genera vectores de chunks y consultas con el modelo configurado en EMBED_*."
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Persistencia dividida y estado en RAM",
+      "items": [
+        "PostgreSQL solo guarda empleo; el Harness guarda vectores, sesiones y trazas en JSON locales.",
+        "Las aprobaciones HITL (approvals.go) viven solo en RAM y se pierden si Go se reinicia."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Brechas para escalar a plataforma académica",
+      "items": [
+        "No existen tablas de materias, tareas ni espacios compartidos en Postgres (subjectId es solo texto).",
+        "POST /agent/chat es síncrono (sin streaming NDJSON/SSE) y AiService duplica llamadas a Groq."
+      ]
+    }
+  ]
+}

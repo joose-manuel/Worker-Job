@@ -1,0 +1,23 @@
+{
+  "name": "bridge",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "app/bridge",
+  "targets": {
+    "serve": {
+      "continuous": true,
+      "executor": "nx:run-commands",
+      "options": { "command": "go run ./cmd/bridge", "cwd": "app/bridge" }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/bridge"],
+      "options": { "command": "go build -ldflags=\"-s -w\" -o ../../dist/bridge/ ./cmd/bridge", "cwd": "app/bridge" }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "commands": ["go vet ./...", "go test ./..."], "parallel": false, "cwd": "app/bridge" }
+    }
+  },
+  "tags": []
+}

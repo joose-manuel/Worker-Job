@@ -1,0 +1,12 @@
+:host { max-width: 1080px; margin: 0 auto; }
+.cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; margin-top: 22px; align-items: start; }
+.der { display: flex; flex-direction: column; gap: 16px; }
+.persona { display: flex; align-items: center; gap: 12px; }
+.persona > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.persona strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+.inicial { width: 36px; height: 36px; line-height: 36px; text-align: center; border-radius: 9px; background: rgba(74, 222, 128, 0.14); color: var(--accent-green-bright); }
+.form { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--border-hairline); }
+.compartida { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--text-primary); }
+.vacio { margin: 0; padding: 0; font-size: 13px; }
+ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.8; color: var(--text-secondary); }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }

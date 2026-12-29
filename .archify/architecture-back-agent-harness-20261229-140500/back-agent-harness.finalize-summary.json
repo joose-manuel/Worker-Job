@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "D:\\worker-job\\Worker-Job\\.archify\\architecture-back-agent-harness-20261229-140500\\candidate.json",
+    "sha256": "37d0c29c02daed7b5c4c6160c563a77f262982a7cb156257605b43c58ea22fd2",
+    "bytes": 9293
+  },
+  "artifact": {
+    "path": "D:\\worker-job\\Worker-Job\\.archify\\architecture-back-agent-harness-20261229-140500\\back-agent-harness.html",
+    "sha256": "b08645ee2b13031194b18b15a2d0d934be82499795c0e93368c997ed2fe327c3",
+    "bytes": 1246108
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\worker-job\\Worker-Job\\.archify\\architecture-back-agent-harness-20261229-140500\\back-agent-harness.finalize.json",
+    "summaryReceipt": "D:\\worker-job\\Worker-Job\\.archify\\architecture-back-agent-harness-20261229-140500\\back-agent-harness.finalize-summary.json",
+    "browserCheckReceipt": "D:\\worker-job\\Worker-Job\\.archify\\architecture-back-agent-harness-20261229-140500\\back-agent-harness.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 31296,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "harness_loop",
+            "from": "harness_api",
+            "to": "agent_loop",
+            "label": "Run / Resume",
+            "collectionIndex": 8,
+            "artifactIndex": 9
+          },
+          "right": {
+            "id": "rag_files",
+            "from": "rag_engine",
+            "to": "file_stores",
+            "label": "Vectores JSON",
+            "collectionIndex": 12,
+            "artifactIndex": 13
+          },
+          "point": [
+            750,
+            697
+          ]
+        }
+      ],
+      "detours": [],
+      "truncated": false
+    },
+    "hints": [
+      "harness_api → agent_loop crosses rag_engine → file_stores. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path."
+    ],
+    "repair": "Trace each path to its arrowhead at desktop size. Keep clear paths and user-fixed geometry. Only if a path is hard to follow in an editable draft, try one placement repair from references/architecture-layout-repair.md and rerun finalize."
+  }
+}

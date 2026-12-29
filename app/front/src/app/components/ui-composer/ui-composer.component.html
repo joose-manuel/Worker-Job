@@ -1,0 +1,6 @@
+<form class="uc" [style.border-color]="color + '88'" (submit)="$event.preventDefault(); enviar()">
+  <span class="uc-gt" [style.color]="color">&gt;</span>
+  <input #campo class="uc-in" type="text" name="texto" autocomplete="off" [value]="value" (input)="cambiar(campo.value)" [placeholder]="placeholder" [attr.aria-label]="placeholder" [disabled]="disabled" />
+  <ng-content />
+  <button type="submit" class="uc-send" [style.color]="color" [class.vacio]="!value.trim()" [disabled]="disabled" aria-label="Enviar">↵</button>
+</form>

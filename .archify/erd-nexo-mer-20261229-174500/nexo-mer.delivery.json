@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "2a68b094-02bd-434c-8cf0-4bc34a4b9b67",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "D:\\worker-job\\Worker-Job\\.archify\\erd-nexo-mer-20261229-174500\\candidate.json",
+  "output": "D:\\worker-job\\Worker-Job\\.archify\\erd-nexo-mer-20261229-174500\\nexo-mer.html",
+  "specification": {
+    "sha256": "46e3ae941ac894f4c7b68d1e62964e5fa774199dcab18a0a457cff176e972d46",
+    "bytes": 16753
+  },
+  "artifact": {
+    "sha256": "99444d6d6bb74daa90b9125c66e1f0e83c10f4b280293b9bb580ef6465fb7b07",
+    "bytes": 1302658
+  }
+}

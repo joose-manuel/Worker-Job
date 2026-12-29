@@ -1,0 +1,31 @@
+<header>
+  <h1 class="v-title">Trabajo en equipo</h1>
+  <p class="v-desc">El código se comparte por git. Aquí ven los chats compartidos y en qué trabaja cada quien.</p>
+</header>
+<div class="cols">
+  <ui-card title="Personas" subtitle="Solo entra quien tú invites">
+    <div class="persona" *ngFor="let m of store.miembros()">
+      <span class="inicial">{{ m.nombre[0] | uppercase }}</span>
+      <div><strong>{{ m.nombre }}</strong><span class="dim">{{ m.rol === 'dueno' ? 'dueño' : m.rol }} · {{ agentesDe(m.id) }}</span></div>
+      <ui-badge [label]="m.pendiente ? 'Invitado' : 'PC sin conectar'" [tone]="m.pendiente ? 'amber' : 'neutral'" />
+      <button type="button" class="ico del" *ngIf="m.rol !== 'dueno'" (click)="quitar(m)" [attr.aria-label]="'Quitar a ' + m.nombre"><i class="pi pi-times"></i></button>
+    </div>
+    <div class="form">
+      <ui-input type="email" label="Invitar por correo" placeholder="persona@correo.com" [(value)]="correo" (enterPress)="invitar()" />
+      <ui-select label="Qué podrá hacer" [options]="roles" [(value)]="rol" />
+      <ui-button variant="primary" (clicked)="invitar()">Invitar</ui-button>
+    </div>
+  </ui-card>
+
+  <div class="der">
+    <ui-card title="Repositorio git" subtitle="Donde se juntan las ramas de todos">
+      <ui-input placeholder="https://github.com/usuario/proyecto" prefix="git" [(value)]="repo" (enterPress)="guardarRepo()" />
+      <ui-button variant="secondary" (clicked)="guardarRepo()">Guardar repositorio</ui-button>
+    </ui-card>
+    <ui-card title="Espacios compartidos" subtitle="Actívalo en los ajustes de cada espacio">
+      <a class="compartida" *ngFor="let m of compartidas" [routerLink]="['/orquestador/espacio', m.id]"><span>{{ m.nombre }}</span><ui-badge [label]="estados[m.estado].label" [tone]="estados[m.estado].tone" /></a>
+      <p class="vacio" *ngIf="!compartidas.length">Todos tus espacios son privados.</p>
+    </ui-card>
+    <ui-card title="Reglas del equipo" accent="green"><ul><li *ngFor="let r of reglas">{{ r }}</li></ul></ui-card>
+  </div>
+</div>

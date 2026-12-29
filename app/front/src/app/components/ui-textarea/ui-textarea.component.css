@@ -1,0 +1,10 @@
+.ui-ta-wrap { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.ui-ta-head { display: flex; justify-content: space-between; font-size: 12.5px; }
+.ui-ta-label { color: var(--text-secondary); }
+.ui-ta-count { color: var(--text-muted); }
+.ui-ta-el {
+  width: 100%; background: var(--bg-void); border: 1px solid var(--border-hairline);
+  border-radius: 8px; padding: 10px 12px; color: var(--text-primary);
+  font-family: var(--font-pixel); font-size: 13px; line-height: 1.5; outline: none;
+}
+.ui-ta-el:focus { border-color: var(--accent-green-bright); }

@@ -1,0 +1,80 @@
+<header class="v-head">
+  <div class="izq">
+    <a class="ico volver" routerLink="/orquestador/agentes" aria-label="Volver a agentes"><i class="pi pi-arrow-left"></i></a>
+    <h1 class="v-title">{{ existe ? 'Editar agente' : 'Nuevo agente' }}</h1>
+  </div>
+  <div class="v-acts">
+    <button type="button" class="ico del" *ngIf="existe" (click)="borrar()" aria-label="Borrar agente"><i class="pi pi-trash"></i></button>
+    <button type="button" class="pill pri" (click)="guardar()"><i class="pi pi-check"></i>Guardar agente</button>
+  </div>
+</header>
+
+<div class="cols">
+  <aside [style.--c]="agente.color">
+    <div class="podio"><app-agent-sprite [avatarId]="agente.avatar" [color]="agente.color" [size]="120" [active]="true" /></div>
+    <strong>{{ agente.nombre || 'Sin nombre' }}</strong>
+    <span class="mod">{{ modeloTexto }}</span>
+    <div class="chips"><ui-badge *ngFor="let t of agente.tipos" [label]="tipoLabel(t)" /></div>
+    <span class="dim">Máximo {{ agente.limiteMin }} min por tarea</span>
+  </aside>
+
+  <section>
+    <nav class="pasos" aria-label="Pasos del editor">
+      <button type="button" *ngFor="let p of pasos; let i = index" [class.on]="paso === i" [attr.aria-current]="paso === i ? 'step' : null" (click)="paso = i"><b>{{ i + 1 }}</b>{{ p }}</button>
+    </nav>
+
+    <div class="campos" *ngIf="paso === 0">
+      <ui-input label="Nombre" placeholder="Ej: Maquetador" [(value)]="agente.nombre" />
+      <div>
+        <h2 class="sub">Personaje</h2>
+        <div class="avatares">
+          <button type="button" *ngFor="let a of avatares" [class.on]="agente.avatar === a.id" [title]="a.label" [attr.aria-label]="a.label" [style.--c]="agente.color" (click)="agente.avatar = a.id">
+            <app-agent-sprite [avatarId]="a.id" [color]="agente.color" [size]="40" [active]="agente.avatar === a.id" />
+          </button>
+        </div>
+      </div>
+      <div>
+        <h2 class="sub">Color</h2>
+        <div class="chips"><button type="button" class="color" *ngFor="let c of colores" [style.background]="c" [class.on]="agente.color === c" [attr.aria-label]="'Color ' + c" (click)="agente.color = c"></button></div>
+      </div>
+      <div>
+        <h2 class="sub">Especialidades</h2>
+        <div class="chips"><button type="button" class="pill" *ngFor="let t of tipos" [class.on]="agente.tipos.includes(t.id)" [attr.aria-pressed]="agente.tipos.includes(t.id)" (click)="alternarTipo(t.id)"><i [class]="t.icon"></i>{{ t.label }}</button></div>
+      </div>
+    </div>
+
+    <div class="campos" *ngIf="paso === 1">
+      <button type="button" class="modelo auto" [class.on]="agente.modeloId === 'auto'" (click)="agente.modeloId = 'auto'">
+        <strong>Automático</strong><span>El Supremo elige según la tarea y el modo de gasto</span>
+      </button>
+      <div class="chips"><button type="button" class="pill" *ngFor="let p of proveedores" [class.on]="proveedorId === p.id" (click)="proveedorId = p.id">{{ p.nombre }}</button></div>
+      <div class="modelos">
+        <button type="button" class="modelo" *ngFor="let m of modelos" [class.on]="agente.modeloId === m.id" (click)="agente.modeloId = m.id">
+          <strong>{{ m.nombre }}<em>{{ m.coste ? '$$$'.slice(0, m.coste) : 'gratis' }}</em></strong><span>{{ m.ideal }}</span>
+        </button>
+      </div>
+      <ui-select label="Si se agota la cuota, seguir con" [options]="respaldos" [(value)]="agente.respaldoId" />
+    </div>
+
+    <div class="campos" *ngIf="paso === 2">
+      <ui-textarea label="Cómo debe trabajar" placeholder="Reglas, estilo de código, qué evitar..." [rows]="11" [maxLength]="4000" [showCounter]="true" [(value)]="agente.instrucciones" />
+      <span class="dim">Se suman a las reglas del proyecto (AGENTS.md).</span>
+    </div>
+
+    <div class="campos" *ngIf="paso === 3">
+      <div class="permiso" *ngFor="let p of permisosInfo">
+        <div><strong>{{ p.label }}</strong><span class="dim">{{ p.ayuda }}</span></div>
+        <div class="seg" role="group" [attr.aria-label]="p.label">
+          <button type="button" *ngFor="let n of niveles" [class.on]="agente.permisos[p.id] === n.id" [attr.data-n]="n.id" [attr.aria-pressed]="agente.permisos[p.id] === n.id" (click)="ponerPermiso(p.id, n.id)">{{ n.label }}</button>
+        </div>
+      </div>
+      <ui-slider label="Tiempo máximo por tarea" [min]="5" [max]="120" [step]="5" unit=" min" [(value)]="agente.limiteMin" />
+    </div>
+
+    <footer>
+      <button type="button" class="pill" [disabled]="paso === 0" (click)="paso = paso - 1"><i class="pi pi-angle-left"></i>Anterior</button>
+      <span class="dim">{{ paso + 1 }} de {{ pasos.length }}</span>
+      <button type="button" class="pill" [disabled]="paso === pasos.length - 1" (click)="paso = paso + 1">Siguiente<i class="pi pi-angle-right"></i></button>
+    </footer>
+  </section>
+</div>

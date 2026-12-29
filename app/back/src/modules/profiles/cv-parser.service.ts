@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { readFile } from 'fs/promises';
+import { extractPdfText } from '../../common/utils/pdf-text';
 import { AiService, DEFAULT_MODEL } from '../ai/ai.service';
 
 export interface ParsedCv {
@@ -12,15 +13,6 @@ export interface ParsedCv {
   desiredRole?: string;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { PDFParse } = require('pdf-parse') as {
-  PDFParse: new (opts: { data: Buffer }) => {
-    load(): Promise<void>;
-    getText(): Promise<{ text: string }>;
-    destroy(): Promise<void>;
-  };
-};
-
 @Injectable()
 export class CvParserService {
   private readonly logger = new Logger(CvParserService.name);
@@ -28,15 +20,7 @@ export class CvParserService {
   constructor(private readonly aiService: AiService) {}
 
   async extractText(filePath: string): Promise<string> {
-    const buffer = await readFile(filePath);
-    const parser = new PDFParse({ data: buffer });
-    try {
-      await parser.load();
-      const result = await parser.getText();
-      return result.text.trim();
-    } finally {
-      await parser.destroy();
-    }
+    return extractPdfText(await readFile(filePath));
   }
 
   async parseWithAi(rawText: string): Promise<ParsedCv> {

@@ -1,0 +1,9 @@
+<div class="ui-pb-wrap">
+  <div *ngIf="label || showValue" class="ui-pb-head">
+    <span *ngIf="label" class="ui-pb-label">{{ label }}</span>
+    <span *ngIf="showValue" [class]="'ui-pb-val tone-' + tone">{{ pct | number:'1.0-1' }}%</span>
+  </div>
+  <div [class]="'ui-pb-track h-' + height">
+    <div [class]="'ui-pb-fill tone-' + tone" [style.width.%]="pct"></div>
+  </div>
+</div>

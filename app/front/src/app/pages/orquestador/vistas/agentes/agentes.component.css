@@ -1,0 +1,11 @@
+:host { max-width: 1100px; margin: 0 auto; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; margin-top: 24px; }
+.agente { display: flex; border-radius: 14px; overflow: hidden; color: var(--text-primary); text-decoration: none; border: 1px solid rgba(255, 255, 255, 0.14); background: var(--surface-glass-strong); transition: border-color 0.18s, transform 0.18s; }
+.agente:hover { border-color: var(--c); transform: translateY(-3px); text-decoration: none; }
+.figura { flex: 0 0 112px; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 75%, color-mix(in srgb, var(--c) 38%, transparent), transparent 70%); }
+.datos { flex: 1; min-width: 0; padding: 16px 16px 16px 4px; display: flex; flex-direction: column; gap: 6px; }
+.datos strong { font-size: 15px; }
+.mod { font-size: 12.5px; color: var(--c); }
+.inst { font-size: 13px; line-height: 1.5; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+@media (max-width: 420px) { .rejilla { grid-template-columns: 1fr; } }

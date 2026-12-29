@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "front", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "app/front", "run", "start"], "port": 4200 }
+  ]
+}

@@ -1,0 +1,15 @@
+<div class="tc-card ds-enter" [class.open]="open" [class.is-running]="status === 'running'">
+  <button type="button" class="tc-head" (click)="open = !open">
+    <div class="tc-left">
+      <span *ngIf="status === 'running'" class="tc-spinner"></span>
+      <span *ngIf="status === 'done'" class="tc-done">✓</span>
+      <span *ngIf="status === 'error'" class="tc-err">✕</span>
+      <span class="tc-name">{{ toolName }}<span *ngIf="status === 'running'" class="ds-stream-cursor"></span></span>
+      <span class="tc-dur">{{ status === 'running' ? 'running...' : (durationMs !== undefined ? durationMs + 'ms' : status) }}</span>
+    </div>
+    <span class="tc-chevron">▸</span>
+  </button>
+  <div class="tc-body">
+    <pre class="tc-pre" [innerHTML]="highlightedPayload"></pre>
+  </div>
+</div>

@@ -1,0 +1,11 @@
+<div class="ui-toggle-row" [class.is-disabled]="disabled" [class.sin-texto]="!label" (click)="toggle()">
+  <span class="ui-toggle-label" *ngIf="label">{{ label }}</span>
+  <button
+    type="button"
+    role="switch"
+    class="ui-switch"
+    [class]="'ui-switch accent-' + accent"
+    [attr.aria-checked]="checked"
+    [disabled]="disabled"
+  ></button>
+</div>

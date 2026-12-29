@@ -1,0 +1,208 @@
+﻿<div class="split-shell">
+  <!-- IZQUIERDA: Showcase 3D ASCII reactivo al color elegido -->
+  <div class="split-left">
+    <ui-pixel-arena
+      class="left-arena"
+      [surge]="true"
+      [cellSize]="4"
+      [gapSize]="3"
+      [speed]="particleSpeed"
+      [baseEnergy]="particleEnergy"
+      [sparksCount]="particleSparks"
+      [activePalette]="activePalette"
+      [secondaryPalette]="secondaryPalette"
+    >
+      <app-auth-showcase
+        headline="UNETE"
+        tagline="Estudia, investiga y encuentra tu próximo empleo"
+        [active]="loading || boostActive"
+      />
+    </ui-pixel-arena>
+  </div>
+
+  <!-- DERECHA: Wizard animado de 4 pasos -->
+  <main class="split-right">
+    <div class="panel-inner">
+      <!-- Progreso + link login -->
+      <header class="reg-top">
+        <div class="reg-top-left">
+          <div class="reg-dots" aria-label="Progreso del registro">
+            <button
+              type="button"
+              *ngFor="let n of totalSteps"
+              class="reg-dot"
+              [class.active]="step === n"
+              [class.done]="step > n"
+              [style.background]="step === n ? form.accentColor : null"
+              (click)="goToStep(n)"
+              [title]="'Paso ' + n"
+            ></button>
+          </div>
+          <span class="reg-step-lbl">Paso {{ step }} de 4</span>
+        </div>
+
+        <a routerLink="/login" class="switch-link">← Ya tengo cuenta</a>
+      </header>
+
+      <div *ngIf="error" class="reg-alert">{{ error }}</div>
+
+      <!-- PASO 1: Cuenta y acceso -->
+      <section class="reg-step" *ngIf="step === 1">
+        <h1 class="reg-question">Crea tu cuenta</h1>
+        <p class="reg-sub">Empieza con Google o con tu correo universitario.</p>
+
+        <button type="button" class="reg-google-btn" (click)="registerWithGoogle()">
+          <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span>Registrarse con Google</span>
+        </button>
+
+        <div class="reg-divider">
+          <span></span>
+          <small>o con tu correo</small>
+          <span></span>
+        </div>
+
+        <div class="reg-grid-2">
+          <ui-input type="text" label="Nombre completo" placeholder="José Manuel" [(value)]="form.name" autocomplete="name" />
+          <ui-input type="email" label="Correo" placeholder="tu@universidad.edu" [(value)]="form.email" autocomplete="email" />
+        </div>
+        <div class="reg-grid-2">
+          <ui-input type="password" label="Contraseña" [placeholder]="'Mín. ' + minPasswordLength + ' caracteres'" [showPasswordToggle]="true" [(value)]="form.password" autocomplete="new-password" />
+          <ui-input type="password" label="Confirmar" placeholder="Repite la contraseña" [showPasswordToggle]="true" [value]="form.confirmPassword || ''" (valueChange)="form.confirmPassword = $event" autocomplete="new-password" />
+        </div>
+
+        <div class="reg-actions end">
+          <ui-button variant="primary" size="lg" (clicked)="next()">Continuar →</ui-button>
+        </div>
+      </section>
+
+      <!-- PASO 2: ¿Cómo usarás NEXO? -->
+      <section class="reg-step" *ngIf="step === 2">
+        <h1 class="reg-question">¿Para qué usarás NEXO?</h1>
+        <p class="reg-sub">Adaptamos tu experiencia según lo que necesitas.</p>
+
+        <div class="reg-cards">
+          <button
+            type="button"
+            *ngFor="let opt of useModes"
+            class="reg-card"
+            [class.selected]="form.useMode === opt.value"
+            (click)="form.useMode = opt.value; triggerBurst(450)"
+          >
+            <div class="reg-card-icon"><i [class]="opt.icon"></i></div>
+            <div class="reg-card-body">
+              <h3>{{ opt.title }}</h3>
+              <p>{{ opt.desc }}</p>
+            </div>
+            <span class="reg-check" *ngIf="form.useMode === opt.value"><i class="pi pi-check"></i></span>
+          </button>
+        </div>
+
+        <div class="reg-actions">
+          <ui-button variant="ghost" (clicked)="prev()">← Atrás</ui-button>
+          <ui-button variant="primary" size="lg" (clicked)="next()">Continuar →</ui-button>
+        </div>
+      </section>
+
+      <!-- PASO 3: Perfil académico / laboral -->
+      <section class="reg-step" *ngIf="step === 3">
+        <h1 class="reg-question">Tu perfil</h1>
+        <p class="reg-sub">Opcional · nos ayuda a preconfigurar tus materias y vacantes.</p>
+
+        <ng-container *ngIf="form.useMode !== 'jobs'">
+          <div class="reg-grid-2">
+            <ui-input type="text" label="Universidad" placeholder="UNAD, Univalle..." [value]="form.university || ''" (valueChange)="form.university = $event" />
+            <ui-input type="text" label="Semestre" placeholder="Ej. 8°" [value]="form.semester || ''" (valueChange)="form.semester = $event" />
+          </div>
+          <ui-input type="text" label="Programa / Carrera" placeholder="Ing. de Sistemas" [value]="form.program || ''" (valueChange)="form.program = $event" />
+
+          <div class="reg-sub-label">Escala de calificación por defecto</div>
+          <div class="reg-scales">
+            <button
+              type="button"
+              *ngFor="let sc of scaleOptions"
+              class="reg-scale"
+              [class.selected]="form.scalePreset === sc.value"
+              (click)="form.scalePreset = sc.value"
+            >
+              <strong>{{ sc.title }}</strong>
+              <span>{{ sc.desc }}</span>
+            </button>
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="form.useMode !== 'study'">
+          <div class="reg-sub-label">Búsqueda laboral</div>
+          <div class="reg-grid-2">
+            <ui-input type="text" label="Rol deseado" placeholder="Frontend / Fullstack" [value]="form.desiredRole || ''" (valueChange)="form.desiredRole = $event" />
+            <ui-select label="Modalidad" [options]="modalityOptions" [value]="form.modality || 'remote'" (valueChange)="form.modality = $event" />
+          </div>
+          <ui-input type="text" label="Ciudad / País" placeholder="Cali, Colombia" [value]="form.location || ''" (valueChange)="form.location = $event" />
+        </ng-container>
+
+        <div class="reg-actions">
+          <ui-button variant="ghost" (clicked)="prev()">← Atrás</ui-button>
+          <ui-button variant="primary" size="lg" (clicked)="next()">Continuar →</ui-button>
+        </div>
+      </section>
+
+      <!-- PASO 4: Tu tutor y preferencias IA -->
+      <section class="reg-step" *ngIf="step === 4">
+        <h1 class="reg-question">Personaliza tu tutor IA</h1>
+        <p class="reg-sub">Elige tu avatar, color del aura y modelo preferido.</p>
+
+        <div class="reg-avatars">
+          <button
+            type="button"
+            *ngFor="let av of avatars"
+            class="reg-avatar-btn"
+            [class.selected]="form.avatarId === av.id"
+            (click)="selectAvatar(av.id)"
+          >
+            <app-agent-sprite [avatarId]="av.id" [color]="form.accentColor || '#4ade80'" [size]="38" [active]="form.avatarId === av.id" />
+            <span>{{ av.label }}</span>
+          </button>
+        </div>
+
+        <div class="reg-color-row">
+          <span class="reg-sub-label">Aura de partículas</span>
+          <div class="reg-swatches">
+            <button
+              type="button"
+              *ngFor="let c of colors"
+              class="reg-swatch"
+              [class.selected]="form.accentColor === c"
+              [style.background]="c"
+              (click)="selectColor(c)"
+              [attr.aria-label]="'Color ' + c"
+            ></button>
+          </div>
+        </div>
+
+        <ui-select label="Modelo IA preferido" [options]="modelOptions" [value]="form.preferredModel || 'gemini-2.5-flash'" (valueChange)="form.preferredModel = $event" />
+        <ui-toggle label="Usar mi propia API Key (BYOK)" accent="cyan" [checked]="!!form.useByok" (checkedChange)="form.useByok = $event" />
+
+        <label class="reg-privacy-check">
+          <input type="checkbox" [ngModel]="form.acceptPrivacy" (ngModelChange)="form.acceptPrivacy = $event" />
+          <span>Acepto la <a routerLink="/privacy" target="_blank">{{ legal.privacy }}</a>.</span>
+        </label>
+
+        <div class="reg-actions">
+          <ui-button variant="ghost" (clicked)="prev()">← Atrás</ui-button>
+          <ui-button variant="primary" size="lg" [loading]="loading" (clicked)="submit()">
+            {{ loading ? 'Creando...' : 'Crear mi cuenta ✓' }}
+          </ui-button>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<ng-container *ngIf="toast.state$ | async as t">
+  <ui-toast [visible]="t.visible" [title]="t.title" [message]="t.message" [tone]="t.tone" (dismissed)="toast.hide()" />
+</ng-container>

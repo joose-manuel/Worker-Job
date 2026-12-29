@@ -1,0 +1,49 @@
+<aside class="sc-wrap">
+  <div class="sc-top">
+    <span class="sc-logo">
+      <img src="nexo-icon-dark.png" alt="NEXO" class="sc-logo-img" />
+    </span>
+    <span class="sc-brand">NEXO<span class="sc-slash">//</span></span>
+    <span class="sc-pill">
+      <span class="sc-dot ds-pulse-dot"></span>
+      <span>ACADEMIC &amp; CAREER</span>
+    </span>
+  </div>
+
+  <!-- Hero 3D ASCII limpio con espacio para respirar -->
+  <div class="sc-hero">
+    <div class="sc-ascii-main">
+      <app-ascii-stage
+        mode="text3d"
+        [text]="headline"
+        [cols]="64"
+        [rows]="14"
+        [speed]="active ? 0.85 : 0.48"
+        [phaseOffset]="0"
+        size="hero"
+        tint="phosphor"
+        [showChrome]="false"
+        [showControls]="false"
+        [showFooter]="false"
+      />
+    </div>
+
+    <p class="sc-eyebrow">{{ tagline }}</p>
+    <p class="sc-lead">
+      Un solo espacio para tus materias, apuntes RAG, agentes en Go y tu próximo empleo.
+    </p>
+  </div>
+
+  <!-- 3 tarjetas limpias con sprites pixel -->
+  <div class="sc-features">
+    <div class="sc-feat" *ngFor="let f of features">
+      <div class="sc-feat-icon" [style.border-color]="f.color + '66'">
+        <app-agent-sprite [avatarId]="f.avatar" [color]="f.color" [size]="24" [active]="active" />
+      </div>
+      <div class="sc-feat-body">
+        <h3>{{ f.title }}</h3>
+        <p>{{ f.desc }}</p>
+      </div>
+    </div>
+  </div>
+</aside>

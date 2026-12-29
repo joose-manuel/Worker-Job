@@ -1,0 +1,38 @@
+<section class="panel ds-enter" [style.--c]="nodo.color">
+  <header>
+    <app-agent-sprite [avatarId]="nodo.avatar" [color]="nodo.color" [size]="38" [active]="nodo.estado === 'trabajando'" />
+    <div>
+      <strong>{{ nodo.agenteNombre }}</strong>
+      <span>{{ nodo.titulo }}</span>
+    </div>
+    <button type="button" (click)="cerrar.emit()" aria-label="Cerrar panel"><i class="pi pi-times"></i></button>
+  </header>
+
+  <div class="chips">
+    <ui-badge [label]="estados[nodo.estado].label" [tone]="estados[nodo.estado].tone" />
+    <ui-badge [label]="nodo.agenteId ? 'De tu equipo' : 'Generado por el Supremo'" [tone]="nodo.agenteId ? 'green' : 'violet'" />
+  </div>
+
+  <ui-select label="Modelo" [options]="opciones" [value]="nodo.modeloId" [disabled]="!editable" (valueChange)="store.cambiarModelo(espacio.id, nodo, $event)" />
+  <p class="nota">{{ proveedor.nombre }} · {{ ideal }}<br />Motivo: {{ nodo.motivo }}</p>
+
+  <ui-textarea label="Instrucciones" [rows]="4" [value]="nodo.instrucciones" [disabled]="!editable" (valueChange)="store.editarNodo(espacio.id, nodo.id, { instrucciones: $event })" />
+
+  <details *ngIf="otros.length">
+    <summary>Empieza después de {{ nodo.dependeDe.length || 'ninguna' }} {{ nodo.dependeDe.length > 1 ? 'tareas' : 'tarea' }}</summary>
+    <div class="chips">
+      <button type="button" class="dep" *ngFor="let o of otros" [class.on]="nodo.dependeDe.includes(o.id)" [disabled]="!editable || imposible(o)" [attr.aria-pressed]="nodo.dependeDe.includes(o.id)" [title]="o.agenteNombre" (click)="alternarDependencia(o.id)">{{ o.titulo }}</button>
+    </div>
+  </details>
+
+  <details *ngIf="nodo.archivos.length">
+    <summary>Archivos reservados</summary>
+    <code *ngFor="let f of nodo.archivos">{{ f }}</code>
+  </details>
+
+  <footer>
+    <ui-button variant="tool" size="sm" (clicked)="hablar.emit()"><i class="pi pi-comment"></i> Chat</ui-button>
+    <ui-button variant="secondary" size="sm" (clicked)="guardar.emit()">{{ nodo.agenteId ? 'Abrir editor' : 'Guardar en mi equipo' }}</ui-button>
+    <ui-button variant="danger" size="sm" [disabled]="nodo.estado === 'trabajando'" (clicked)="store.quitarNodo(espacio.id, nodo.id); cerrar.emit()">Quitar</ui-button>
+  </footer>
+</section>

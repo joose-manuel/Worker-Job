@@ -1,0 +1,12 @@
+<label
+  class="ui-dropzone"
+  [class.is-dragging]="isDragging"
+  [class.is-disabled]="disabled"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave()"
+  (drop)="onDrop($event)"
+>
+  <input type="file" hidden [accept]="accept" [multiple]="multiple" [disabled]="disabled" (change)="onFileInput($event)" />
+  <span class="ui-dz-title">{{ title }}</span>
+  <span *ngIf="subtitle" class="ui-dz-sub">{{ subtitle }}</span>
+</label>

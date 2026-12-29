@@ -1,0 +1,399 @@
+<div class="adm-page">
+  <!-- Header -->
+  <header class="adm-header">
+    <div>
+      <div class="adm-kicker">
+        <span class="adm-dot ds-pulse-dot"></span>
+        <span>ADMIN // TELEMETRÍA &amp; CONTROL</span>
+      </div>
+      <h1 class="adm-title">Panel de Administración</h1>
+      <p class="adm-sub">Gestión de usuarios, consumo de tokens, cuotas, límites globales y auditoría (datos mock en front).</p>
+    </div>
+
+    <div class="adm-header-actions">
+      <ui-button variant="secondary" size="sm" (clicked)="exportCsv()">↓ Exportar CSV</ui-button>
+      <ui-button variant="primary" size="sm" (clicked)="inviteOpen.set(true)">+ Invitar usuario</ui-button>
+    </div>
+  </header>
+
+  <!-- Tabs -->
+  <nav class="adm-tabs" role="tablist">
+    <button
+      *ngFor="let tab of tabs"
+      type="button"
+      class="adm-tab"
+      [class.is-active]="activeTab() === tab.id"
+      (click)="activeTab.set(tab.id)"
+    >
+      <i [class]="tab.icon"></i>
+      <span>{{ tab.label }}</span>
+    </button>
+  </nav>
+
+  <!-- ==================== TAB 1: RESUMEN & GRÁFICAS ==================== -->
+  <section *ngIf="activeTab() === 'overview'" class="adm-section ds-enter">
+    <!-- KPIs -->
+    <div class="adm-grid-4">
+      <ui-kpi-card
+        label="Usuarios activos"
+        [value]="store.kpis().activeUsers + ' / ' + store.kpis().totalUsers"
+        [tag]="store.kpis().suspendedUsers + ' inact.'"
+        [sublabel]="store.kpis().pendingUsers + ' pendientes · ' + store.kpis().activeSessions + ' sesiones'"
+        tone="green"
+      />
+      <ui-kpi-card
+        label="Tokens mes / hoy"
+        [value]="formatK(store.kpis().tokensMonth)"
+        [tag]="formatK(store.kpis().tokensToday) + ' hoy'"
+        [sublabel]="store.kpis().requestsToday + ' requests hoy'"
+        tone="cyan"
+      />
+      <ui-kpi-card
+        label="Costo estimado mes"
+        [value]="'$' + store.kpis().costMonth.toFixed(2)"
+        tag="BYOK + Pro"
+        [sublabel]="store.kpis().docsTotal + ' PDFs · ' + formatK(store.kpis().chunksTotal) + ' chunks'"
+        tone="violet"
+      />
+      <ui-kpi-card
+        label="Latencia / Error"
+        [value]="store.kpis().avgLatency + ' ms'"
+        [tag]="store.kpis().errorRate + '% err'"
+        sublabel="Promedio Harness Go + LLM"
+        [tone]="store.kpis().errorRate > 4 ? 'amber' : 'green'"
+      />
+    </div>
+
+    <!-- Consumo diario + Top usuarios -->
+    <div class="adm-grid-2">
+      <ui-card title="CONSUMO DE TOKENS POR DÍA" subtitle="Pasa el cursor sobre cada barra para ver requests, errores y latencia" tag="agent-harness">
+        <div class="adm-chart-toolbar">
+          <div class="adm-range-pills">
+            <ui-badge label="7 días" [tone]="store.range() === '7d' ? 'green' : 'neutral'" [clickable]="true" [active]="store.range() === '7d'" (selected)="store.range.set('7d')" />
+            <ui-badge label="14 días" [tone]="store.range() === '14d' ? 'green' : 'neutral'" [clickable]="true" [active]="store.range() === '14d'" (selected)="store.range.set('14d')" />
+          </div>
+          <span class="adm-hover-readout" *ngIf="hoveredDay() as d; else defaultReadout">
+            {{ d.label }} · {{ formatK(d.tokens) }} tok · {{ d.requests }} req · {{ d.errors }} err · {{ d.avgLatencyMs }}ms
+          </span>
+          <ng-template #defaultReadout>
+            <span class="adm-hover-readout dim">Total rango: {{ formatK(totalRangeTokens()) }} tokens</span>
+          </ng-template>
+        </div>
+
+        <div class="adm-bars">
+          <div
+            *ngFor="let pt of store.visibleDailyMetrics()"
+            class="adm-bar-col"
+            (mouseenter)="hoveredDay.set(pt)"
+            (mouseleave)="hoveredDay.set(null)"
+          >
+            <div class="adm-bar-track">
+              <div
+                class="adm-bar-fill"
+                [class.is-peak]="pt.tokens >= store.maxDailyTokens() * 0.88"
+                [class.has-errors]="pt.errors >= 7"
+                [style.height.%]="barHeightPct(pt.tokens)"
+              ></div>
+            </div>
+            <span class="adm-bar-lbl">{{ pt.label }}</span>
+          </div>
+        </div>
+      </ui-card>
+
+      <ui-card title="TOP CONSUMIDORES DE TOKENS" subtitle="Ranking mensual de usuarios para detectar picos y abusos" tag="ranking">
+        <div class="adm-rank-list">
+          <div *ngFor="let u of store.topTokenUsers(); let i = index" class="adm-rank-row" (click)="openDetail(u)">
+            <span class="adm-rank-idx">#{{ i + 1 }}</span>
+            <div class="adm-rank-info">
+              <div class="adm-rank-top">
+                <span class="adm-rank-name">{{ u.name }}</span>
+                <span class="adm-rank-val">{{ formatK(u.tokensMonth) }} · ${{ u.estimatedCostUsd.toFixed(2) }}</span>
+              </div>
+              <div class="adm-rank-track">
+                <div
+                  class="adm-rank-fill"
+                  [class.is-warn]="quotaPct(u) >= 80"
+                  [style.width.%]="userBarPct(u.tokensMonth)"
+                ></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </ui-card>
+    </div>
+
+    <!-- Modelos + Herramientas del Harness -->
+    <div class="adm-grid-2">
+      <ui-card title="USO POR MODELO / PROVEEDOR" subtitle="Distribución porcentual, latencia y gasto estimado" tag="LLM routing">
+        <div class="adm-stack">
+          <div *ngFor="let m of store.modelStats()" class="adm-stat-item">
+            <div class="adm-stat-head">
+              <span class="adm-stat-name">{{ m.model }} <small class="dim">({{ m.provider }})</small></span>
+              <span class="adm-stat-meta">{{ formatK(m.tokens) }} · {{ m.avgLatencyMs }}ms · ${{ m.costUsd.toFixed(2) }}</span>
+            </div>
+            <ui-progress-bar [value]="m.sharePct" [tone]="m.tone" [showValue]="true" />
+          </div>
+        </div>
+      </ui-card>
+
+      <ui-card title="TELEMETRÍA DE TOOLS (HARNESS GO)" subtitle="Frecuencia y tasa de éxito por herramienta registrada" tag="rag / tools">
+        <div class="adm-stack">
+          <div *ngFor="let t of store.toolStats()" class="adm-tool-row">
+            <div class="adm-tool-left">
+              <ui-badge [label]="t.tool" [tone]="t.tone" />
+              <span class="dim">{{ t.calls }} llamadas · {{ t.avgMs }} ms prom</span>
+            </div>
+            <span class="adm-tool-ok">{{ t.successPct }}% OK</span>
+          </div>
+        </div>
+      </ui-card>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: USUARIOS ==================== -->
+  <section *ngIf="activeTab() === 'users'" class="adm-section ds-enter">
+    <ui-card title="FILTROS DE USUARIOS" tag="{{ filteredUsers().length }} resultados">
+      <div class="adm-filters">
+        <ui-input type="search" placeholder="Buscar por nombre, correo o modelo..." [value]="searchQuery()" (valueChange)="setFilter('search', $event)" />
+        <ui-select [options]="roleOptions" [value]="roleFilter()" (valueChange)="setFilter('role', $event)" />
+        <ui-select [options]="statusOptions" [value]="statusFilter()" (valueChange)="setFilter('status', $event)" />
+        <ui-select [options]="planOptions" [value]="planFilter()" (valueChange)="setFilter('plan', $event)" />
+        <ui-select [options]="sortOptions" [value]="sortBy()" (valueChange)="setFilter('sort', $event)" />
+      </div>
+    </ui-card>
+
+    <ui-card padding="sm">
+      <div class="adm-table-wrap">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Rol / Plan</th>
+              <th>Estado</th>
+              <th>Cuota hoy</th>
+              <th>Mes / Costo</th>
+              <th>Docs / Err</th>
+              <th class="right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let u of pagedUsers()" [class.is-suspended]="u.status === 'suspended'">
+              <td>
+                <div class="adm-u-name">{{ u.name }}</div>
+                <div class="adm-u-email">{{ u.email }}</div>
+                <div class="adm-u-model">{{ u.preferredModel }} · {{ u.lastActive }}</div>
+              </td>
+              <td>
+                <div class="adm-badges-col">
+                  <ui-badge [label]="u.role.toUpperCase()" [tone]="roleTone(u.role)" />
+                  <ui-badge [label]="u.plan.toUpperCase()" [tone]="u.plan === 'byok' ? 'cyan' : 'neutral'" />
+                </div>
+              </td>
+              <td>
+                <ui-badge [label]="statusLabel(u.status)" [tone]="statusTone(u.status)" [pulse]="u.status === 'active'" />
+              </td>
+              <td class="adm-quota-cell">
+                <div class="adm-quota-txt">{{ formatK(u.tokensToday) }} / {{ formatK(u.dailyQuota) }}</div>
+                <ui-progress-bar [value]="quotaPct(u)" [tone]="quotaTone(u)" [showValue]="false" />
+              </td>
+              <td>
+                <div>{{ formatK(u.tokensMonth) }} tok</div>
+                <div class="dim">${{ u.estimatedCostUsd.toFixed(2) }} · {{ u.requestsToday }} req</div>
+              </td>
+              <td>
+                <div>{{ u.docsCount }} PDFs ({{ u.chunksCount }} ch)</div>
+                <div [class.text-err]="u.errorRatePct >= 5" class="dim">{{ u.errorRatePct }}% err · {{ u.avgLatencyMs }}ms</div>
+              </td>
+              <td class="right">
+                <div class="adm-row-actions">
+                  <ui-button variant="ghost" size="sm" (clicked)="openDetail(u)">Ver</ui-button>
+                  <ui-button variant="secondary" size="sm" (clicked)="openEdit(u)">Editar</ui-button>
+                  <ui-button
+                    [variant]="u.status === 'active' ? 'danger' : 'primary'"
+                    size="sm"
+                    (clicked)="toggleStatus(u)"
+                  >
+                    {{ u.status === 'active' ? 'Desactivar' : 'Activar' }}
+                  </ui-button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="pagedUsers().length === 0">
+              <td colspan="7" class="adm-empty">No hay usuarios que coincidan con esos filtros.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ui-pagination [total]="filteredUsers().length" [pageSize]="pageSize" [page]="page()" (pageChange)="page.set($event)" />
+    </ui-card>
+  </section>
+
+  <!-- ==================== TAB 3: CONFIGURACIÓN & LÍMITES ==================== -->
+  <section *ngIf="activeTab() === 'config'" class="adm-section ds-enter">
+    <div class="adm-grid-2">
+      <ui-card title="LÍMITES GLOBALES Y CUOTAS" subtitle="Valores aplicados por defecto a cuentas nuevas y al Harness Go" tag="quotas">
+        <div class="adm-stack">
+          <ui-slider label="Cuota diaria por defecto (tokens)" [min]="10000" [max]="250000" [step]="10000" accent="green" [(value)]="configDraft.defaultDailyQuota" />
+          <ui-slider label="Máximo documentos por usuario" [min]="5" [max]="200" [step]="5" accent="cyan" [(value)]="configDraft.maxDocsPerUser" />
+          <ui-slider label="Tamaño máx. archivo (MB)" [min]="2" [max]="50" [step]="2" unit=" MB" accent="violet" [(value)]="configDraft.maxFileSizeMb" />
+          <ui-slider label="Rate limit global (req/min)" [min]="20" [max]="400" [step]="10" unit=" /min" accent="amber" [(value)]="configDraft.rateLimitPerMin" />
+          <ui-slider label="Max pasos agente (Go Loop)" [min]="1" [max]="12" [step]="1" accent="green" [(value)]="configDraft.agentMaxSteps" />
+          <ui-slider label="Timeout agente (segundos)" [min]="30" [max]="240" [step]="10" unit="s" accent="cyan" [(value)]="configDraft.agentTimeoutSec" />
+        </div>
+      </ui-card>
+
+      <ui-card title="FEATURE FLAGS DEL SOFTWARE" subtitle="Activa o apaga módulos completos sin redesplegar" tag="runtime">
+        <div class="adm-stack">
+          <ui-toggle label="Permitir nuevos registros" accent="green" [(checked)]="configDraft.allowNewRegistrations" />
+          <ui-toggle label="Streaming NDJSON en Chat" accent="cyan" [(checked)]="configDraft.streamingEnabled" />
+          <ui-toggle label="Modo BYOK (claves propias)" accent="cyan" [(checked)]="configDraft.byokEnabled" />
+          <ui-toggle label="Inicio con Google (OAuth)" accent="green" [(checked)]="configDraft.googleOAuthEnabled" />
+          <ui-toggle label="Scraper automático de empleos" accent="amber" [(checked)]="configDraft.jobScraperEnabled" />
+          <ui-toggle label="Bot de notificaciones ntfy" accent="amber" [(checked)]="configDraft.ntfyBotEnabled" />
+          <ui-toggle label="Aprobaciones humanas (HITL)" accent="green" [(checked)]="configDraft.hitlApprovalsEnabled" />
+          <ui-toggle label="Modo mantenimiento" accent="amber" [(checked)]="configDraft.maintenanceMode" />
+          <ui-textarea *ngIf="configDraft.maintenanceMode" label="Mensaje de mantenimiento" [rows]="2" [(value)]="configDraft.maintenanceMessage" />
+        </div>
+      </ui-card>
+    </div>
+
+    <div class="adm-config-foot">
+      <ui-button variant="primary" (clicked)="saveConfig()">Guardar configuración</ui-button>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: AUDITORÍA & LOGS ==================== -->
+  <section *ngIf="activeTab() === 'audit'" class="adm-section ds-enter">
+    <ui-card title="AUDITORÍA Y LOGS RECIENTES" tag="{{ filteredLogs().length }} eventos">
+      <div class="adm-log-filters">
+        <ui-input type="search" placeholder="Filtrar por acción, origen, usuario o detalle..." [value]="logSearch()" (valueChange)="logSearch.set($event)" />
+        <ui-select [options]="severityOptions" [value]="logSeverity()" (valueChange)="logSeverity.set($event)" />
+      </div>
+
+      <div class="adm-log-list">
+        <div *ngFor="let l of filteredLogs()" class="adm-log-row">
+          <div class="adm-log-top">
+            <ui-badge [label]="l.severity.toUpperCase()" [tone]="logTone(l.severity)" />
+            <span class="adm-log-action">{{ l.action }}</span>
+            <span class="adm-log-time">{{ l.timestamp }}</span>
+          </div>
+          <div class="adm-log-detail">{{ l.detail }}</div>
+          <div class="adm-log-meta">origen: {{ l.source }} · actor: {{ l.actor }}</div>
+        </div>
+        <div *ngIf="filteredLogs().length === 0" class="adm-empty">No hay eventos para este filtro.</div>
+      </div>
+    </ui-card>
+  </section>
+
+  <!-- ==================== MODAL: DETALLE DE USUARIO ==================== -->
+  <ui-modal
+    *ngIf="selectedUser() as u"
+    [open]="true"
+    [title]="u.name"
+    [subtitle]="u.email + ' · creado ' + u.createdAt"
+    [width]="620"
+    (closed)="selectedUser.set(null)"
+  >
+    <div class="adm-modal-body">
+      <div class="adm-grid-2">
+        <ui-kpi-card label="Tokens hoy / cuota" [value]="formatK(u.tokensToday)" [tag]="quotaPct(u) + '%'" [progressPct]="quotaPct(u)" [tone]="kpiQuotaTone(u)" />
+        <ui-kpi-card label="Tokens mes / costo" [value]="formatK(u.tokensMonth)" [tag]="'$' + u.estimatedCostUsd.toFixed(2)" [sublabel]="u.requestsToday + ' req hoy'" tone="violet" />
+      </div>
+
+      <div class="adm-detail-grid">
+        <div><span class="dim">Rol:</span> {{ u.role }}</div>
+        <div><span class="dim">Estado:</span> {{ statusLabel(u.status) }}</div>
+        <div><span class="dim">Plan:</span> {{ u.plan }}</div>
+        <div><span class="dim">Modelo:</span> {{ u.preferredModel }}</div>
+        <div><span class="dim">Materias:</span> {{ u.subjectsCount }}</div>
+        <div><span class="dim">Docs / Chunks:</span> {{ u.docsCount }} / {{ u.chunksCount }}</div>
+        <div><span class="dim">Sesiones activas:</span> {{ u.activeSessions }}</div>
+        <div><span class="dim">Error / Latencia:</span> {{ u.errorRatePct }}% / {{ u.avgLatencyMs }} ms</div>
+      </div>
+
+      <div *ngIf="u.notes" class="adm-notes">{{ u.notes }}</div>
+
+      <div class="adm-modal-actions">
+        <ui-button variant="tool" size="sm" (clicked)="resetQuota(u)">Reiniciar cuota</ui-button>
+        <ui-button variant="secondary" size="sm" (clicked)="revokeSessions(u)">Revocar sesiones</ui-button>
+        <ui-button variant="secondary" size="sm" (clicked)="openEdit(u); selectedUser.set(null)">Editar</ui-button>
+        <ui-button [variant]="u.status === 'active' ? 'danger' : 'primary'" size="sm" (clicked)="toggleStatus(u)">
+          {{ u.status === 'active' ? 'Desactivar cuenta' : 'Activar cuenta' }}
+        </ui-button>
+      </div>
+    </div>
+  </ui-modal>
+
+  <!-- ==================== MODAL: EDITAR USUARIO ==================== -->
+  <ui-modal
+    *ngIf="editingUser() as u"
+    [open]="true"
+    title="Editar usuario"
+    [subtitle]="u.email"
+    [width]="580"
+    (closed)="editingUser.set(null)"
+  >
+    <div class="adm-modal-body">
+      <div class="adm-grid-2">
+        <ui-input type="text" label="Nombre" [value]="u.name" (valueChange)="setEditField('name', $event)" />
+        <ui-input type="email" label="Correo" [value]="u.email" (valueChange)="setEditField('email', $event)" />
+      </div>
+      <div class="adm-grid-3">
+        <ui-select label="Rol" [options]="editRoleOptions" [value]="u.role" (valueChange)="setEditRole($event)" />
+        <ui-select label="Plan" [options]="editPlanOptions" [value]="u.plan" (valueChange)="setEditPlan($event)" />
+        <ui-select label="Estado" [options]="statusOptions.slice(1)" [value]="u.status" (valueChange)="setEditStatus($event)" />
+      </div>
+      <ui-select label="Modelo preferido" [options]="modelOptions" [value]="u.preferredModel" (valueChange)="setEditField('preferredModel', $event)" />
+      <ui-slider label="Cuota diaria de tokens" [min]="10000" [max]="300000" [step]="10000" accent="green" [value]="u.dailyQuota" (valueChange)="setEditField('dailyQuota', $event)" />
+      <div class="adm-grid-2">
+        <ui-toggle label="Acceso a ChatRAG" accent="green" [checked]="u.ragAccess" (checkedChange)="setEditField('ragAccess', $event)" />
+        <ui-toggle label="Acceso a Empleos" accent="cyan" [checked]="u.jobsAccess" (checkedChange)="setEditField('jobsAccess', $event)" />
+      </div>
+      <ui-textarea label="Notas internas" [rows]="2" [value]="u.notes || ''" (valueChange)="setEditField('notes', $event)" />
+
+      <div class="adm-modal-actions between">
+        <ui-button variant="danger" size="sm" (clicked)="removeUser(u)">Eliminar cuenta</ui-button>
+        <div class="adm-row-actions">
+          <ui-button variant="ghost" size="sm" (clicked)="editingUser.set(null)">Cancelar</ui-button>
+          <ui-button variant="primary" size="sm" (clicked)="saveEdit()">Guardar cambios</ui-button>
+        </div>
+      </div>
+    </div>
+  </ui-modal>
+
+  <!-- ==================== MODAL: INVITAR USUARIO ==================== -->
+  <ui-modal
+    *ngIf="inviteOpen()"
+    [open]="true"
+    title="Invitar usuario"
+    subtitle="Crea una cuenta nueva en estado pendiente (mock local)."
+    [width]="540"
+    (closed)="inviteOpen.set(false)"
+  >
+    <div class="adm-modal-body">
+      <div class="adm-grid-2">
+        <ui-input type="text" label="Nombre" placeholder="Nombre completo" [value]="inviteDraft().name" (valueChange)="setInviteField('name', $event)" />
+        <ui-input type="email" label="Correo" placeholder="correo@universidad.edu" [value]="inviteDraft().email" (valueChange)="setInviteField('email', $event)" />
+      </div>
+      <div class="adm-grid-2">
+        <ui-select label="Rol" [options]="editRoleOptions" [value]="inviteDraft().role" (valueChange)="setInviteField('role', $any($event))" />
+        <ui-select label="Plan" [options]="editPlanOptions" [value]="inviteDraft().plan" (valueChange)="setInviteField('plan', $any($event))" />
+      </div>
+      <ui-select label="Modelo por defecto" [options]="modelOptions" [value]="inviteDraft().preferredModel" (valueChange)="setInviteField('preferredModel', $event)" />
+      <ui-slider label="Cuota diaria (tokens)" [min]="10000" [max]="250000" [step]="10000" accent="green" [value]="inviteDraft().dailyQuota" (valueChange)="setInviteField('dailyQuota', $event)" />
+      <div class="adm-grid-2">
+        <ui-toggle label="Acceso a ChatRAG" accent="green" [checked]="inviteDraft().ragAccess" (checkedChange)="setInviteField('ragAccess', $event)" />
+        <ui-toggle label="Acceso a Empleos" accent="cyan" [checked]="inviteDraft().jobsAccess" (checkedChange)="setInviteField('jobsAccess', $event)" />
+      </div>
+      <div class="adm-modal-actions">
+        <ui-button variant="ghost" size="sm" (clicked)="inviteOpen.set(false)">Cancelar</ui-button>
+        <ui-button variant="primary" size="sm" (clicked)="submitInvite()">Enviar invitación</ui-button>
+      </div>
+    </div>
+  </ui-modal>
+
+  <ng-container *ngIf="toast.state$ | async as t">
+    <ui-toast [visible]="t.visible" [title]="t.title" [message]="t.message" [tone]="t.tone" (dismissed)="toast.hide()" />
+  </ng-container>
+</div>

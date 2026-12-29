@@ -1,0 +1,12 @@
+[
+  { "question": "¿Qué exige la tercera forma normal?", "document": "normalizacion.md", "passage": "dependencias transitivas", "answer": ["transitiva"] },
+  { "question": "¿Qué pide la 1FN?", "document": "normalizacion.md", "passage": "valores atómicos", "answer": ["atómic"] },
+  { "question": "¿Qué dice la segunda forma normal sobre la clave compuesta?", "document": "normalizacion.md", "passage": "parte de la clave compuesta", "answer": ["clave"] },
+  { "question": "¿Para qué sirve desnormalizar?", "document": "normalizacion.md", "passage": "acelerar las consultas", "answer": ["lectura|consulta"] },
+  { "question": "¿Quién es el profesor del curso?", "document": "curso.md", "passage": "Marcos Peralta", "answer": ["Peralta"] },
+  { "question": "¿Cuándo es la entrega final?", "document": "curso.md", "passage": "14 de marzo", "answer": ["14 de marzo"] },
+  { "question": "¿Cuánto vale la entrega final?", "document": "curso.md", "passage": "40 por ciento", "answer": ["40"] },
+  { "question": "¿Cuántos puntos necesito para aprobar el curso?", "document": "curso.md", "passage": "300 puntos", "answer": ["300"] },
+  { "question": "¿Qué motor de base de datos debe usar el proyecto?", "document": "curso.md", "passage": "PostgreSQL", "answer": ["Postgre"] },
+  { "question": "¿De cuántas personas son los grupos?", "document": "curso.md", "passage": "tres personas", "answer": ["tres|3"] }
+]

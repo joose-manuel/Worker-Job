@@ -1,0 +1,28 @@
+<header class="quien" [style.--c]="color">
+  <div class="marco" [class.vivo]="respondiendo">
+    <app-supremo-sprite *ngIf="canal === 'supremo'" [size]="42" [active]="respondiendo" />
+    <app-agent-sprite *ngIf="actual as a" [avatarId]="a.avatar" [color]="a.color" [size]="42" [active]="respondiendo" />
+  </div>
+  <span class="nombre">{{ canal === 'supremo' ? 'Agente Supremo' : actual?.agenteNombre }}</span>
+  <button type="button" class="atras" *ngIf="canal !== 'supremo'" (click)="canalChange.emit('supremo')"><i class="pi pi-arrow-left"></i> Volver con el Supremo</button>
+</header>
+
+<div class="feed" #feed>
+  <div class="turno ds-enter" *ngFor="let m of mensajes; trackBy: trackMsg">
+    <h2 *ngIf="m.mio; else suyo">{{ m.texto }}</h2>
+    <ng-template #suyo>
+      <p>{{ texto(m) }}<span class="ds-stream-cursor" *ngIf="m.id === enCurso?.id"></span></p>
+      <app-plan-tareas *ngIf="m.tareas?.length && m.id !== enCurso?.id" [nodos]="tareas(m)" (elegir)="abrirTarea.emit($event)" />
+    </ng-template>
+  </div>
+  <p *ngIf="!mensajes.length">{{ actual?.agenteNombre }} todavía no ha empezado.</p>
+</div>
+
+<!-- Mientras responde, el cuadro se aparta para dejar ver los píxeles. -->
+<div class="zona" [class.is-hidden]="respondiendo">
+  <div class="paso ds-enter" *ngIf="paso as p" [class.pide]="p.pide">
+    <span>{{ p.texto }}</span>
+    <ui-button variant="primary" (clicked)="p.accion()">{{ p.boton }}</ui-button>
+  </div>
+  <ui-composer [placeholder]="canal === 'supremo' ? 'Pide algo al Supremo...' : 'Escribe a ' + (actual?.agenteNombre || '') + '...'" [color]="color" [disabled]="respondiendo" (submitted)="enviar($event)" />
+</div>

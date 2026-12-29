@@ -1,0 +1,12 @@
+<dialog #dialogo class="um-bg" *ngIf="open" [attr.aria-label]="title" (cancel)="onCancel($event)" (keydown.escape)="onCancel($event)" (close)="closed.emit()" (click)="closed.emit()">
+  <section class="um-box ds-enter" [style.max-width.px]="width" (click)="$event.stopPropagation()">
+    <header class="um-head">
+      <div>
+        <h3>{{ title }}</h3>
+        <p *ngIf="subtitle">{{ subtitle }}</p>
+      </div>
+      <button type="button" class="um-close" (click)="closed.emit()" aria-label="Cerrar"><i class="pi pi-times"></i></button>
+    </header>
+    <ng-content />
+  </section>
+</dialog>

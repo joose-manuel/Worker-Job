@@ -1,0 +1,20 @@
+.ui-slider-wrap { display: flex; flex-direction: column; gap: 7px; width: 100%; }
+.ui-slider-head { display: flex; justify-content: space-between; font-size: 12.5px; }
+.ui-slider-label { color: var(--text-secondary); }
+.ui-slider-val.accent-green { color: var(--accent-green-bright); }
+.ui-slider-val.accent-cyan { color: var(--accent-cyan); }
+.ui-slider-val.accent-amber { color: var(--accent-amber); }
+.ui-slider-val.accent-violet { color: var(--accent-violet); }
+.ui-range {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 6px;
+  background: var(--bg-void); border: 1px solid var(--border-hairline);
+  border-radius: 9999px; outline: none;
+}
+.ui-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 14px; height: 14px;
+  border-radius: 3px; border: 1px solid #052e16; cursor: pointer;
+}
+.ui-range.accent-green::-webkit-slider-thumb { background: var(--accent-green-bright); box-shadow: 0 0 8px rgba(74, 222, 128, 0.5); }
+.ui-range.accent-cyan::-webkit-slider-thumb { background: var(--accent-cyan); }
+.ui-range.accent-amber::-webkit-slider-thumb { background: var(--accent-amber); }
+.ui-range.accent-violet::-webkit-slider-thumb { background: var(--accent-violet); }

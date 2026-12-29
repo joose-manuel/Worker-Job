@@ -1,0 +1,21 @@
+<div class="cm-row ds-enter" [class.is-user]="sender === 'user'">
+  <div *ngIf="sender === 'user'" class="cm-user-bubble">
+    <span class="cm-prompt">&gt;</span>{{ content }}
+  </div>
+
+  <div *ngIf="sender === 'assistant'" class="cm-assistant-bubble">
+    <div *ngIf="agentName || model" class="cm-head">
+      <span *ngIf="agentName" [class]="'cm-agent ' + toneClass">{{ agentName }}</span>
+      <span *ngIf="model" class="cm-model">{{ model }}</span>
+    </div>
+    <div class="cm-text">{{ content }}<span *ngIf="streaming" class="ds-stream-cursor"></span></div>
+    <div *ngIf="citations.length || actionLabel" class="cm-footer">
+      <div class="cm-cites">
+        <ui-badge *ngFor="let c of citations" [label]="c" tone="green" />
+      </div>
+      <ui-button *ngIf="actionLabel" variant="secondary" size="sm" (clicked)="actionClick.emit()">
+        {{ actionLabel }}
+      </ui-button>
+    </div>
+  </div>
+</div>

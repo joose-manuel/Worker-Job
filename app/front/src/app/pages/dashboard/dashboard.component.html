@@ -1,0 +1,180 @@
+﻿<div class="db-page">
+  <div class="db-aurora" aria-hidden="true"></div>
+  <ui-pixel-dev-bg [opacityScale]="0.65" />
+
+  <div class="db-wrap">
+    <!-- Modern Header -->
+    <header class="db-head">
+      <div>
+        <div class="db-kicker">
+          <span class="db-dot ds-pulse-dot"></span>
+          <span>COMMAND CENTER · {{ academic.activeProfile().university }}</span>
+        </div>
+        <h1 class="db-title">Hola, {{ academic.activeProfile().name }}</h1>
+        <p class="db-sub">
+          Resumen en vivo de tus materias, consumo RAG y prioridades de estudio ·
+          escala 0–{{ academic.activeProfile().defaultMax }} {{ academic.activeProfile().defaultUnit }}.
+        </p>
+      </div>
+
+      <div class="db-head-actions">
+        <a routerLink="/chat" class="db-link-btn">
+          <ui-button variant="secondary">Chat General</ui-button>
+        </a>
+        <a routerLink="/orquestador" class="db-link-btn">
+          <ui-button variant="tool">Orquestador</ui-button>
+        </a>
+        <ui-button variant="primary" (clicked)="openAddSubject()">+ Nueva materia</ui-button>
+      </div>
+    </header>
+
+    <!-- Next Best Action Spotlight -->
+    <section class="db-spotlight" *ngIf="topPriority() as prio">
+      <div class="sp-left">
+        <div class="sp-avatar" [style.border-color]="prio.subject.color + '88'">
+          <app-agent-sprite [avatarId]="prio.subject.avatarId" [color]="prio.subject.color" [size]="42" [active]="true" />
+        </div>
+        <div class="sp-copy">
+          <div class="sp-eyebrow">
+            <ui-badge [label]="'SIGUIENTE FOCO · ' + prio.priority" [tone]="priorityTone(prio.priority)" [pulse]="prio.priority === 'CRÍTICO'" />
+          </div>
+          <h2>{{ prio.subject.name }}</h2>
+          <p *ngIf="prio.missingToPass > 0">
+            Te faltan <strong>{{ prio.missingFormatted }} {{ prio.subject.unit }}</strong> para aprobar.
+            Tienes {{ prio.files }} fuente(s) RAG listas para estudiar ahora.
+          </p>
+          <p *ngIf="prio.missingToPass === 0">
+            Vas aprobando con <strong>{{ prio.percent }}%</strong>. Sigue reforzando con tu tutor IA para subir tu nota.
+          </p>
+        </div>
+      </div>
+
+      <div class="sp-right">
+        <div class="sp-progress">
+          <ui-progress-bar [label]="prio.currentFormatted + ' / ' + prio.subject.maxScore + ' ' + prio.subject.unit" [value]="prio.percent" [tone]="progressTone(prio.priority)" />
+        </div>
+        <ui-button variant="primary" (clicked)="openSubject(prio.subject.id)">Estudiar ahora →</ui-button>
+      </div>
+    </section>
+
+    <!-- 4 Crisp KPIs -->
+    <section class="db-kpi-grid">
+      <ui-kpi-card
+        label="Tokens IA · Contexto"
+        [value]="formatTokens(totalTokens())"
+        [tag]="tokenBudgetPct() + '%'"
+        [progressPct]="tokenBudgetPct()"
+        [sublabel]="totalSessions() + ' sesiones · ' + academic.totalFiles() + ' fuentes RAG'"
+        tone="green"
+      />
+      <ui-kpi-card
+        label="Avance Académico"
+        [value]="academic.avgProgress() + '%'"
+        [tag]="passingCount() + '/' + telemetry().length + ' al día'"
+        [progressPct]="academic.avgProgress()"
+        sublabel="Promedio normalizado entre materias"
+        tone="cyan"
+      />
+      <ui-kpi-card
+        label="Más usada en IA"
+        [value]="topUsed() ? topUsed()!.subject.name : '—'"
+        [tag]="topUsed() ? formatTokens(topUsed()!.tokens) + ' tok' : ''"
+        [sublabel]="topUsed() ? topUsed()!.sessions + ' tarea(s) · ' + topUsed()!.files + ' fuente(s)' : 'Crea tu primera materia'"
+        tone="violet"
+      />
+      <ui-kpi-card
+        label="Materias activas"
+        [value]="telemetry().length"
+        [tag]="academic.conversations().length + ' chats'"
+        sublabel="Listas para consultar con RAG"
+        tone="neutral"
+      />
+    </section>
+
+    <!-- Bento Analytics: Uso IA vs Prioridad -->
+    <section class="db-bento" *ngIf="telemetry().length; else emptyState">
+      <ui-card title="USO DE IA POR MATERIA" subtitle="Tokens estimados según fuentes RAG, tareas y chats" tag="telemetría">
+        <div class="db-list">
+          <button
+            type="button"
+            *ngFor="let item of byUsage()"
+            class="db-usage-row"
+            (click)="openSubject(item.subject.id)"
+          >
+            <div class="db-usage-top">
+              <span class="db-usage-name">
+                <i class="db-swatch" [style.background]="item.subject.color"></i>
+                {{ item.subject.name }}
+              </span>
+              <span class="db-usage-val">{{ formatTokens(item.tokens) }} tok</span>
+            </div>
+            <div class="db-bar-track">
+              <div class="db-bar-fill" [style.width.%]="item.usageShare"></div>
+            </div>
+            <div class="db-usage-meta">
+              <span>{{ item.files }} fuente(s)</span>
+              <span>{{ item.sessions }} tarea(s)</span>
+              <span>{{ item.percent }}% avance</span>
+            </div>
+          </button>
+        </div>
+      </ui-card>
+
+      <ui-card title="RADAR DE PRIORIDAD DE ESTUDIO" subtitle="Ordenado por urgencia para asegurar tus notas" tag="prioridad">
+        <div class="db-list">
+          <button
+            type="button"
+            *ngFor="let item of byStudyPriority()"
+            class="db-prio-row"
+            (click)="openSubject(item.subject.id)"
+          >
+            <app-agent-sprite [avatarId]="item.subject.avatarId" [color]="item.subject.color" [size]="30" />
+            <div class="db-prio-info">
+              <div class="db-prio-top">
+                <strong>{{ item.subject.name }}</strong>
+                <ui-badge [label]="item.priority" [tone]="priorityTone(item.priority)" />
+              </div>
+              <div class="db-prio-sub">
+                {{ item.missingToPass > 0 ? 'Faltan ' + item.missingFormatted + ' ' + item.subject.unit + ' para aprobar' : 'Aprobando · ' + item.percent + '%' }}
+              </div>
+            </div>
+            <i class="pi pi-arrow-right db-arr"></i>
+          </button>
+        </div>
+      </ui-card>
+    </section>
+
+    <!-- Subject Cards Grid -->
+    <section class="db-subjects" *ngIf="telemetry().length">
+      <div class="sec-head">
+        <h2>Tus materias</h2>
+        <button type="button" class="sec-add" (click)="openAddSubject()">+ Añadir materia</button>
+      </div>
+
+      <div class="subj-grid">
+        <article
+          *ngFor="let item of telemetry()"
+          class="subj-card"
+          (click)="openSubject(item.subject.id)"
+        >
+          <span class="subj-accent" [style.background]="item.subject.color"></span>
+          <div class="subj-top">
+            <div class="subj-avatar" [style.border-color]="item.subject.color + '55'">
+              <app-agent-sprite [avatarId]="item.subject.avatarId" [color]="item.subject.color" [size]="34" />
+            </div>
+            <ui-badge [label]="item.priority" [tone]="priorityTone(item.priority)" />
+          </div>
+          <h3>{{ item.subject.name }}</h3>
+          <p class="subj-meta">{{ item.sessions }} tarea(s) · {{ item.files }} fuente(s) · {{ formatTokens(item.tokens) }} tok</p>
+          <ui-progress-bar [label]="item.currentFormatted + ' / ' + item.subject.maxScore + ' ' + item.subject.unit" [value]="item.percent" [tone]="progressTone(item.priority)" />
+        </article>
+      </div>
+    </section>
+
+    <ng-template #emptyState>
+      <ui-card title="Aún no tienes materias" subtitle="Crea tu primera materia para empezar a indexar apuntes y estudiar con IA.">
+        <ui-button variant="primary" (clicked)="openAddSubject()">+ Crear primera materia</ui-button>
+      </ui-card>
+    </ng-template>
+  </div>
+</div>

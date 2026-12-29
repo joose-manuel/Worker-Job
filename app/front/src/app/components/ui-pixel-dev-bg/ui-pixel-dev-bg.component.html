@@ -1,0 +1,26 @@
+<div class="pdb-layer" aria-hidden="true">
+  <div
+    *ngFor="let item of items"
+    class="pdb-item"
+    [class]="'pdb-item tone-' + item.tone"
+    [style.left.%]="item.x"
+    [style.top.%]="item.y"
+    [style.opacity]="item.opacity * opacityScale"
+    [style.transform]="'translate(-50%, -50%) scale(' + item.scale + ')'"
+  >
+    <app-ascii-stage
+      [mode]="item.mode"
+      [text]="item.text || ''"
+      [scene]="item.scene || 'cube'"
+      [cols]="item.cols"
+      [rows]="item.rows"
+      [speed]="item.speed"
+      [phaseOffset]="item.phaseOffset"
+      size="sm"
+      [tint]="asciiTint(item.tone)"
+      [showChrome]="false"
+      [showControls]="false"
+      [showFooter]="false"
+    />
+  </div>
+</div>

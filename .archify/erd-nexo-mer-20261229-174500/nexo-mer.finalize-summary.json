@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "erd",
+  "quality": "standard",
+  "specification": {
+    "path": "D:\\worker-job\\Worker-Job\\.archify\\erd-nexo-mer-20261229-174500\\candidate.json",
+    "sha256": "46e3ae941ac894f4c7b68d1e62964e5fa774199dcab18a0a457cff176e972d46",
+    "bytes": 16753
+  },
+  "artifact": {
+    "path": "D:\\worker-job\\Worker-Job\\.archify\\erd-nexo-mer-20261229-174500\\nexo-mer.html",
+    "sha256": "99444d6d6bb74daa90b9125c66e1f0e83c10f4b280293b9bb580ef6465fb7b07",
+    "bytes": 1302658
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\worker-job\\Worker-Job\\.archify\\erd-nexo-mer-20261229-174500\\nexo-mer.finalize.json",
+    "summaryReceipt": "D:\\worker-job\\Worker-Job\\.archify\\erd-nexo-mer-20261229-174500\\nexo-mer.finalize-summary.json",
+    "browserCheckReceipt": "D:\\worker-job\\Worker-Job\\.archify\\erd-nexo-mer-20261229-174500\\nexo-mer.browser-check.json"
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.4.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.5.0",
+    "severity": "normal",
+    "summary": "Ships Macro-Grid & Workflow craft, zero-dep MCP server, browser core, PR Artifacts V1, one-screen Viewer with direct HTML save, and Node Inspector.",
+    "checkedAt": "2026-12-29T19:07:34.126Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.4.0 → 3.5.0. A previous check at 2026-12-29T19:07:34.126Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.5.0. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:beaf5f36a6d929fcc8bde223c71ead1480236e4d7345e633d905bf366fa7d1cc"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 32790,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "routesOverSuggestedBends": 1,
+      "routesOverSuggestedStretch": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [],
+      "detours": [
+        {
+          "relationship": {
+            "id": "nodes_workspace",
+            "from": "workspace_nodes",
+            "to": "workspaces",
+            "label": "",
+            "collectionIndex": 14,
+            "artifactIndex": 15
+          },
+          "bends": 4,
+          "stretch": 1.513,
+          "directCorridorBlockers": [
+            {
+              "id": "workspace_members",
+              "label": "workspace_members",
+              "box": [
+                1044,
+                360,
+                260,
+                136
+              ]
+            },
+            {
+              "id": "agents",
+              "label": "agents",
+              "box": [
+                1044,
+                600,
+                260,
+                196
+              ]
+            }
+          ]
+        }
+      ],
+      "truncated": false
+    },
+    "repair": "Advisory only: this mode places or routes these relationships itself. Report them; do not remove relationships or meaning to reduce crossings."
+  }
+}

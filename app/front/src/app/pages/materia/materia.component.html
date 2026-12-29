@@ -1,0 +1,370 @@
+<ng-container *ngIf="subject as s; else missing">
+    <div class="nb-page">
+      <!-- ==================== OVERVIEW (GEMINI NOTEBOOK + AURORA) ==================== -->
+      <div class="nb-center" *ngIf="!activeTask">
+        <div class="nb-header">
+          <div class="nb-title-group">
+            <div class="nb-avatar-frame" [class.is-active]="surgeActive" [style.border-color]="s.color" (click)="showCustomizeModal = true" title="Personalizar icono, personaje y color" style="cursor:pointer;">
+              <app-agent-sprite [avatarId]="s.avatarId" [color]="s.color" [active]="surgeActive" [size]="38" />
+            </div>
+            <div>
+              <h1 class="nb-title">{{ s.name }}</h1>
+            </div>
+          </div>
+
+          <div class="nb-header-actions">
+            <button type="button" class="nb-pill-btn" (click)="showCustomizeModal = true" title="Personalizar materia">
+              <i [class]="s.icon || 'pi pi-palette'"></i>
+              <span>Personalizar</span>
+            </button>
+            <button type="button" class="nb-pill-btn" [class.is-on]="manualSurge" (click)="manualSurge = !manualSurge">
+              <i class="pi pi-sparkles"></i>
+              <span>{{ manualSurge ? 'Aurora ON' : 'Aurora' }}</span>
+            </button>
+            <button type="button" class="nb-pill-btn" (click)="showSourcesModal = true">
+              <i class="pi pi-paperclip"></i>
+              <span>Añadir fuentes</span>
+            </button>
+            <button type="button" class="nb-pill-btn" (click)="showGradesModal = true">
+              <i class="pi pi-star"></i>
+              <span>Agregar nota</span>
+            </button>
+            <button type="button" class="nb-icon-btn" (click)="deleteSubject()" title="Eliminar materia">
+              <i class="pi pi-trash"></i>
+            </button>
+          </div>
+        </div>
+
+        <p class="nb-desc" *ngIf="s.desc">{{ s.desc }}</p>
+
+        <!-- Square terminal composer (matches /chat style) -->
+        <div class="composer-wrap" [class.is-hidden]="isStreaming">
+          <form class="task-composer-box nb-home-composer" [style.border-color]="s.color + '88'" (ngSubmit)="startQuickConversation()">
+            <span class="task-composer-gt" [style.color]="s.color">&gt;</span>
+            <input
+              type="text"
+              name="quickQuestion"
+              autocomplete="off"
+              [(ngModel)]="quickQuestion"
+              [placeholder]="'Inicia un chat o pregunta sobre ' + s.name + '...'"
+              class="task-composer-input"
+              [disabled]="isStreaming"
+            />
+            <button
+              type="button"
+              class="task-composer-attach"
+              (click)="showSourcesModal = true"
+              title="Adjuntar fuentes de la materia"
+            >
+              <i class="pi pi-paperclip"></i>
+            </button>
+            <button
+              type="submit"
+              class="task-composer-send"
+              [style.color]="s.color"
+              [disabled]="!quickQuestion.trim() || isStreaming"
+              title="Enviar"
+            >
+              ↵
+            </button>
+          </form>
+        </div>
+
+        <!-- Explicit, clean action chips row -->
+        <div class="nb-chips-row">
+          <button type="button" class="nb-chip is-accent" [style.border-color]="s.color + '99'" [style.color]="s.color" (click)="createNewTask()">
+            <i class="pi pi-plus"></i>
+            <span>Nueva tarea ({{ nextTaskLabel }})</span>
+          </button>
+          <button type="button" class="nb-chip" (click)="showSourcesModal = true">
+            <i class="pi pi-file"></i>
+            <span>Fuentes: {{ s.files.length }}</span>
+          </button>
+          <button type="button" class="nb-chip" (click)="showGradesModal = true" *ngIf="stats as st">
+            <span class="chip-dot" [class.ok]="st.passing"></span>
+            <span>Nota: {{ academic.formatScore(s) }} / {{ s.maxScore }} {{ s.unit }}</span>
+          </button>
+        </div>
+
+        <!-- Compact, clean task/chat history list (leaves space for future KPIs) -->
+        <div class="nb-list-section">
+          <div class="nb-list-head">
+            <div class="nb-list-label">Historial de tareas y chats ({{ s.tasks.length }})</div>
+            <p class="nb-list-sub">Selecciona una sesión para continuar la conversación o subir documentos.</p>
+          </div>
+
+          <div class="nb-list is-compact" *ngIf="s.tasks.length; else emptyTasks">
+            <div class="nb-list-row" *ngFor="let t of s.tasks" (click)="openTask(t.id)">
+              <i class="pi pi-comment nb-row-ico" [style.color]="s.color"></i>
+              <span class="nb-row-title">{{ t.title }}</span>
+              <span class="nb-row-meta" *ngIf="t.files.length">{{ t.files.length }} doc.</span>
+              <span class="nb-row-date">{{ t.dateLabel }}</span>
+              <button type="button" class="nb-row-del" (click)="deleteTask(t.id, $event)" title="Eliminar sesión">
+                <i class="pi pi-times"></i>
+              </button>
+            </div>
+          </div>
+
+          <ng-template #emptyTasks>
+            <div class="nb-empty">
+              Aún no hay sesiones. Pulsa <strong>Nueva tarea ({{ nextTaskLabel }})</strong> o escribe arriba para empezar.
+            </div>
+          </ng-template>
+        </div>
+      </div>
+
+      <!-- ==================== TASK DEDICATED CHAT (SAME STYLE AS /chat + LOCKED COMPOSER) ==================== -->
+      <div class="task-view" *ngIf="activeTask as t">
+        <header class="task-topbar">
+          <button type="button" class="nb-pill-btn" (click)="backToOverview()">
+            <i class="pi pi-arrow-left"></i>
+            <span>{{ s.name }}</span>
+          </button>
+
+          <div class="task-title-wrap">
+            <div class="task-avatar-mini" [class.is-active]="surgeActive" [style.border-color]="s.color">
+              <app-agent-sprite [avatarId]="s.avatarId" [color]="s.color" [active]="surgeActive" [size]="24" />
+            </div>
+            <h2 class="task-title">{{ t.title }}</h2>
+          </div>
+
+          <div class="nb-header-actions">
+            <button type="button" class="nb-pill-btn" [class.is-on]="manualSurge" (click)="manualSurge = !manualSurge">
+              <i class="pi pi-sparkles"></i>
+            </button>
+            <button type="button" class="nb-pill-btn" (click)="showTaskFilesModal = true">
+              <i class="pi pi-upload"></i>
+              <span>Docs ({{ t.files.length }})</span>
+            </button>
+            <button type="button" class="nb-pill-btn" (click)="showGradesModal = true">
+              <i class="pi pi-star"></i>
+              <span>Nota</span>
+            </button>
+          </div>
+        </header>
+
+        <div #feedRef class="task-feed" [class.is-streaming]="isStreaming">
+          <div class="nb-turn ds-enter" *ngFor="let m of t.chat">
+            <h3 class="nb-turn-question" *ngIf="m.role === 'user'">{{ m.text }}</h3>
+            <p class="nb-turn-answer" *ngIf="m.role === 'assistant'">{{ m.text }}</p>
+            <div class="nb-turn-meta" *ngIf="m.role === 'assistant' && m.meta">{{ m.meta }}</div>
+          </div>
+
+          <div class="nb-turn ds-enter" *ngIf="isStreaming">
+            <p class="nb-turn-answer">{{ streamingText }}<span class="ds-stream-cursor" [style.background]="s.color"></span></p>
+          </div>
+        </div>
+
+        <!-- Same terminal composer style as /chat, permanently locked at bottom -->
+        <div class="task-composer-zone" [class.is-hidden]="isStreaming">
+          <form class="task-composer-box" [style.border-color]="s.color + '88'" (ngSubmit)="sendTaskMsg()">
+            <span class="task-composer-gt" [style.color]="s.color">&gt;</span>
+            <input
+              type="text"
+              name="taskChatDraft"
+              autocomplete="off"
+              [(ngModel)]="taskChatDraft"
+              [placeholder]="'Pregunta sobre ' + t.title + '...'"
+              class="task-composer-input"
+              [disabled]="isStreaming"
+            />
+            <button
+              type="button"
+              class="task-composer-attach"
+              (click)="showTaskFilesModal = true"
+              title="Subir documento de la tarea"
+            >
+              <i class="pi pi-paperclip"></i>
+            </button>
+            <button
+              type="submit"
+              class="task-composer-send"
+              [style.color]="s.color"
+              [disabled]="!taskChatDraft.trim() || isStreaming"
+            >
+              ↵
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+  <!-- ==================== MODAL: AÑADIR FUENTES ==================== -->
+  <div class="nb-modal-bg" *ngIf="showSourcesModal" (click)="showSourcesModal = false">
+    <div class="nb-modal" (click)="$event.stopPropagation()">
+      <div class="nb-modal-head">
+        <h3>Fuentes de {{ s.name }}</h3>
+        <button type="button" class="nb-icon-btn" (click)="showSourcesModal = false"><i class="pi pi-times"></i></button>
+      </div>
+
+      <label class="nb-dropzone">
+        <i class="pi pi-cloud-upload"></i>
+        <span>Subir PDF, DOCX, XLSX o apuntes</span>
+        <input type="file" multiple (change)="onPickSourceFiles($event)" hidden />
+      </label>
+
+      <form class="nb-inline-form" (ngSubmit)="addSourceManual()">
+        <input class="nb-input" name="fileName" required [(ngModel)]="fileName" placeholder="Nombre o referencia..." />
+        <select class="nb-input" name="fileType" [(ngModel)]="fileType">
+          <option value="PDF">PDF</option>
+          <option value="DOCX">DOCX</option>
+          <option value="MD">Apunte</option>
+          <option value="Link">Enlace</option>
+        </select>
+        <button type="submit" class="nb-pill-btn is-primary">Guardar</button>
+      </form>
+
+      <div class="nb-modal-list">
+        <div class="nb-saved-row" *ngFor="let f of s.files">
+          <i class="pi pi-file"></i>
+          <span class="saved-name">{{ f.name }}</span>
+          <span class="saved-type">{{ f.type }}</span>
+          <button type="button" class="nb-row-del" (click)="removeSource(f.id)"><i class="pi pi-times"></i></button>
+        </div>
+        <p class="nb-empty" *ngIf="s.files.length === 0">Sin fuentes cargadas aún.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DOCS DE LA TAREA ==================== -->
+  <div class="nb-modal-bg" *ngIf="showTaskFilesModal && activeTask as t" (click)="showTaskFilesModal = false">
+    <div class="nb-modal" (click)="$event.stopPropagation()">
+      <div class="nb-modal-head">
+        <h3>Documentos de {{ t.title }}</h3>
+        <button type="button" class="nb-icon-btn" (click)="showTaskFilesModal = false"><i class="pi pi-times"></i></button>
+      </div>
+
+      <label class="nb-dropzone">
+        <i class="pi pi-cloud-upload"></i>
+        <span>Subir guía, rúbrica o avances de esta tarea</span>
+        <input type="file" multiple (change)="onPickTaskFiles($event)" hidden />
+      </label>
+
+      <form class="nb-inline-form" (ngSubmit)="addTaskFileManual()">
+        <input class="nb-input" name="taskFileName" required [(ngModel)]="taskFileName" placeholder="Nombre del documento..." />
+        <select class="nb-input" name="taskFileType" [(ngModel)]="taskFileType">
+          <option value="PDF">PDF</option>
+          <option value="DOCX">DOCX</option>
+          <option value="MD">Apunte</option>
+          <option value="Link">Enlace</option>
+        </select>
+        <button type="submit" class="nb-pill-btn is-primary">Guardar</button>
+      </form>
+
+      <div class="nb-modal-list">
+        <div class="nb-saved-row" *ngFor="let f of t.files">
+          <i class="pi pi-file"></i>
+          <span class="saved-name">{{ f.name }}</span>
+          <span class="saved-type">{{ f.type }}</span>
+          <button type="button" class="nb-row-del" (click)="removeTaskFile(f.id)"><i class="pi pi-times"></i></button>
+        </div>
+        <p class="nb-empty" *ngIf="t.files.length === 0">Aún no hay documentos propios de esta tarea.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: AGREGAR NOTA ==================== -->
+  <div class="nb-modal-bg" *ngIf="showGradesModal && stats as st" (click)="showGradesModal = false">
+    <div class="nb-modal" (click)="$event.stopPropagation()">
+      <div class="nb-modal-head">
+        <h3>Notas · {{ s.name }}</h3>
+        <button type="button" class="nb-icon-btn" (click)="showGradesModal = false"><i class="pi pi-times"></i></button>
+      </div>
+
+      <div class="grade-summary">
+        <div class="grade-sum-top">
+          <span>{{ st.isCumulative ? 'Acumulado' : 'Promedio' }}: <strong>{{ academic.formatScore(s) }} / {{ s.maxScore }} {{ s.unit }}</strong></span>
+          <span class="dim">Aprueba con {{ s.passScore }}</span>
+        </div>
+        <div class="grade-track">
+          <div class="grade-fill" [style.width.%]="st.percent" [style.background]="st.passing ? '#4ade80' : s.color"></div>
+        </div>
+      </div>
+
+      <form class="nb-grade-form" (ngSubmit)="addGrade()">
+        <input class="nb-input" name="gradeTitle" required [(ngModel)]="gradeTitle" placeholder="Actividad (ej: Tarea 1)" />
+        <input class="nb-input" type="number" step="0.01" min="0" name="gradeScore" required [(ngModel)]="gradeScore" placeholder="Nota" />
+        <input class="nb-input" type="number" step="0.01" min="0.1" name="gradeMax" required [(ngModel)]="gradeMax" [placeholder]="'Máx (' + s.maxScore + ')'" />
+        <button type="submit" class="nb-pill-btn is-primary">Agregar</button>
+      </form>
+
+      <div class="nb-modal-list">
+        <div class="nb-saved-row" *ngFor="let g of s.grades">
+          <span class="saved-name">{{ g.title }}</span>
+          <span class="saved-score">{{ g.score }} / {{ g.max }}</span>
+          <span class="saved-type">{{ ((g.score / g.max) * 100).toFixed(0) }}%</span>
+          <button type="button" class="nb-row-del" (click)="removeGrade(g.id)"><i class="pi pi-times"></i></button>
+        </div>
+        <p class="nb-empty" *ngIf="s.grades.length === 0">Sin notas registradas aún.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PERSONALIZAR ICONO, PERSONAJE Y COLOR ==================== -->
+  <div class="nb-modal-bg" *ngIf="showCustomizeModal" (click)="showCustomizeModal = false">
+    <div class="nb-modal" (click)="$event.stopPropagation()">
+      <div class="nb-modal-head">
+        <h3>Personalizar {{ s.name }}</h3>
+        <button type="button" class="nb-icon-btn" (click)="showCustomizeModal = false"><i class="pi pi-times"></i></button>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <div>
+          <div class="nb-list-label" style="margin-bottom:8px;">Icono en el sidebar</div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button
+              type="button"
+              *ngFor="let ic of icons"
+              class="nb-icon-btn"
+              [style.border-color]="(s.icon || 'pi pi-book') === ic.icon ? s.color : null"
+              [style.color]="(s.icon || 'pi pi-book') === ic.icon ? s.color : null"
+              (click)="setIcon(ic.icon)"
+              [title]="ic.label"
+            >
+              <i [class]="ic.icon"></i>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="nb-list-label" style="margin-bottom:8px;">Personaje / Futuro Agente</div>
+          <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:8px;">
+            <button
+              type="button"
+              *ngFor="let a of avatars"
+              class="nb-saved-row"
+              style="cursor:pointer; text-align:left;"
+              [style.border-color]="s.avatarId === a.id ? s.color : null"
+              (click)="setAvatar(a.id)"
+            >
+              <app-agent-sprite [avatarId]="a.id" [color]="s.color" [active]="s.avatarId === a.id" [size]="28" />
+              <span class="saved-name">{{ a.label }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="nb-list-label" style="margin-bottom:8px;">Color de partículas</div>
+          <div style="display:flex; gap:10px;">
+            <button
+              type="button"
+              *ngFor="let c of colors"
+              style="width:26px; height:26px; border-radius:50%; border:2px solid transparent; cursor:pointer;"
+              [style.background]="c"
+              [style.border-color]="s.color === c ? '#fff' : 'transparent'"
+              (click)="setColor(c)"
+            ></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</ng-container>
+
+<ng-template #missing>
+  <div class="nb-page">
+    <div class="nb-center">
+      <p class="nb-empty">Selecciona una materia en el menú lateral o crea una nueva.</p>
+    </div>
+  </div>
+</ng-template>

@@ -1,0 +1,21 @@
+<p class="vacio" *ngIf="!conCambios.length">Todavía no hay cambios. Aparecerán aquí cuando un agente termine su tarea.</p>
+<div class="cols" *ngIf="actual as a">
+  <nav aria-label="Agentes con cambios">
+    <button type="button" *ngFor="let n of conCambios" [class.on]="n.id === a.id" [style.--c]="n.color" (click)="elegido = n.id">
+      <strong>{{ n.agenteNombre }}<i class="pi pi-check" *ngIf="n.revision === 'aprobado'" aria-label="Aprobado"></i></strong>
+      <small *ngFor="let f of n.archivos">{{ f }}</small>
+    </button>
+  </nav>
+  <section>
+    <header>
+      <span>{{ a.titulo }} <em>cambios de ejemplo</em></span>
+      <ui-button variant="primary" size="sm" [disabled]="a.revision === 'aprobado'" (clicked)="aprobar(a)"><i class="pi pi-check"></i> Aprobar</ui-button>
+    </header>
+    <pre><span *ngFor="let l of diff(a)" [class.mas]="l[0] === '+'" [class.menos]="l[0] === '-'">{{ l }}</span></pre>
+    <ui-composer *ngIf="!espacio.unida" [placeholder]="'Pide un cambio a ' + a.agenteNombre + '...'" [color]="a.color" (submitted)="store.pedirCambios(espacio.id, a.id, $event)" />
+  </section>
+  <div class="unir">
+    <ui-button variant="primary" [fullWidth]="true" [disabled]="!listo" (clicked)="unir()">{{ espacio.unida ? 'Ramas unidas' : 'Unir ramas' }}</ui-button>
+    <small class="pista" *ngIf="!espacio.unida">Se activa cuando el espacio termina y apruebas todo.</small>
+  </div>
+</div>
