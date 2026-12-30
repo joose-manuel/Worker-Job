@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "45ce9529-84a2-4d8a-9de1-d6c777699909",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "D:\\worker-job\\Worker-Job\\.archify\\architecture-nexo-cloud-free-20261229-183500\\candidate.json",
+  "output": "D:\\worker-job\\Worker-Job\\.archify\\architecture-nexo-cloud-free-20261229-183500\\nexo-cloud-free.html",
+  "specification": {
+    "sha256": "45560a9ebe0d6c6fe111e34eab89f2db50c06bb6140e2b892ed53c5fc1f9dfd9",
+    "bytes": 6423
+  },
+  "artifact": {
+    "sha256": "d830e9cd0622c7225a553afb01617bce034b62e13f3f58debc65603895c332e0",
+    "bytes": 1237854
+  }
+}

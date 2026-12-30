@@ -96,9 +96,14 @@
       "wraps": ["cloudrun_harness", "cloudrun_embed"]
     },
     {
-      "kind": "security-group",
+      "kind": "region",
       "label": "Core API & Persistencia (Free Tier)",
       "wraps": ["render_back", "supabase"]
+    },
+    {
+      "kind": "security-group",
+      "label": "Supabase RLS & TLS",
+      "wraps": ["supabase"]
     }
   ],
   "connections": [
